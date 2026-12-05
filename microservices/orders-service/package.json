@@ -1,18 +1,18 @@
 {
-    "name":  "orders-service",
-    "version":  "1.0.0",
-    "description":  "CRUD de pedidos",
-    "private":  true,
-    "type":  "module",
-    "main":  "src/index.js",
-    "scripts":  {
-                    "start":  "node src/index.js"
-                },
-    "engines":  {
-                    "node":  "\u003e=24"
-                },
-    "dependencies":  {
-                         "express":  "5.3.0",
-                         "pg":  "8.23.1"
-                     }
+  "name": "orders-service",
+  "version": "2.0.0",
+  "description": "CRUD de pedidos",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "pg": "8.23.1"
+  }
 }

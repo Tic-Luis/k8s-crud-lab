@@ -12,7 +12,12 @@ const ROUTES = {
   users: process.env.USERS_SERVICE_URL ?? 'http://users-service:3000',
   products: process.env.PRODUCTS_SERVICE_URL ?? 'http://products-service:3000',
   orders: process.env.ORDERS_SERVICE_URL ?? 'http://orders-service:3000',
+  notifications: process.env.NOTIFICATIONS_SERVICE_URL ?? 'http://notifications-service:3000',
 };
+
+// Desde fuera solo se pueden leer, marcar como leidas y borrar notificaciones.
+// Crearlas (POST) es exclusivo de los microservicios, que llaman a notifications-service dentro del cluster.
+const BLOCKED_FROM_OUTSIDE = { notifications: ['POST'] };
 
 const app = express();
 app.disable('x-powered-by');
@@ -58,6 +63,9 @@ app.use('/api', async (req, res) => {
   const resource = req.path.split('/')[1];
   const target = ROUTES[resource];
   if (!target) return res.status(404).json({ error: `recurso desconocido: ${resource || '(vacio)'}` });
+  if (BLOCKED_FROM_OUTSIDE[resource]?.includes(req.method)) {
+    return res.status(405).json({ error: `${req.method} /api/${resource} no esta permitido desde fuera del cluster` });
+  }
 
   const url = `${target}${req.url}`; // req.url ya no incluye "/api"
   res.locals.upstream = url;

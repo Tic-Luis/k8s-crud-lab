@@ -1,5 +1,5 @@
 # orders-service -- imagen de produccion en dos etapas (Node.js 24 LTS, sin root)
-# Construir (desde k8s-crud-lab/):  docker build -t lab.local/crud-lab/orders-service:1.0.0 orders-service
+# Construir (desde k8s-crud-lab/):  docker build -t lab.local/crud-lab/orders-service:2.0.0 microservices/orders-service
 
 # ---- Etapa 1: instalar solo las dependencias de produccion, exactamente las del package-lock.json ----
 FROM node:24.22.1-alpine AS deps
@@ -10,8 +10,8 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 # ---- Etapa 2: imagen final, solo con node_modules y el codigo (sin npm cache ni archivos de build) ----
 FROM node:24.22.1-alpine
 LABEL org.opencontainers.image.title="orders-service" \
-      org.opencontainers.image.version="1.0.0" \
-      org.opencontainers.image.source="k8s-crud-lab/orders-service"
+      org.opencontainers.image.version="2.0.0" \
+      org.opencontainers.image.source="k8s-crud-lab/microservices/orders-service"
 ENV NODE_ENV=production \
     PORT=3000
 WORKDIR /app

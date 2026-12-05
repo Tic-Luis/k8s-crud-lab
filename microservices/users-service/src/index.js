@@ -1,9 +1,11 @@
 // users-service: CRUD de usuarios sobre la tabla "users" de PostgreSQL.
 import express from 'express';
 import { pool } from './db.js';
+import { createNotifier } from './notifier.js';
 
 const SERVICE = 'users-service';
 const PORT = Number(process.env.PORT ?? 3000);
+const notify = createNotifier(SERVICE);
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '100kb' }));
@@ -74,6 +76,7 @@ app.post('/users', async (req, res) => {
     [value.name, value.email],
   );
   res.status(201).json(rows[0]);
+  notify({ entity: 'user', entityId: rows[0].id, action: 'created', message: `Usuario creado: ${rows[0].name} (${rows[0].email})`, requestId: req.get('x-request-id') });
 });
 
 app.put('/users/:id', async (req, res) => {
@@ -87,14 +90,16 @@ app.put('/users/:id', async (req, res) => {
   );
   if (rows.length === 0) return res.status(404).json({ error: 'usuario no encontrado' });
   res.json(rows[0]);
+  notify({ entity: 'user', entityId: id, action: 'updated', message: `Usuario actualizado: ${rows[0].name} (${rows[0].email})`, requestId: req.get('x-request-id') });
 });
 
 app.delete('/users/:id', async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return res.status(400).json({ error: 'id invalido' });
-  const { rowCount } = await pool.query('DELETE FROM users WHERE id = $1', [id]);
-  if (rowCount === 0) return res.status(404).json({ error: 'usuario no encontrado' });
+  const { rows } = await pool.query('DELETE FROM users WHERE id = $1 RETURNING name, email', [id]);
+  if (rows.length === 0) return res.status(404).json({ error: 'usuario no encontrado' });
   res.status(204).end();
+  notify({ entity: 'user', entityId: id, action: 'deleted', message: `Usuario eliminado: ${rows[0].name} (${rows[0].email})`, requestId: req.get('x-request-id') });
 });
 
 // ---- Errores ----

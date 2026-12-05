@@ -1,9 +1,11 @@
 // products-service: CRUD de productos sobre la tabla "products" de PostgreSQL.
 import express from 'express';
 import { pool } from './db.js';
+import { createNotifier } from './notifier.js';
 
 const SERVICE = 'products-service';
 const PORT = Number(process.env.PORT ?? 3000);
+const notify = createNotifier(SERVICE);
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '100kb' }));
@@ -75,6 +77,7 @@ app.post('/products', async (req, res) => {
     [value.name, value.description, value.price, value.stock],
   );
   res.status(201).json(rows[0]);
+  notify({ entity: 'product', entityId: rows[0].id, action: 'created', message: `Producto creado: ${rows[0].name} ($${rows[0].price}, stock ${rows[0].stock})`, requestId: req.get('x-request-id') });
 });
 
 app.put('/products/:id', async (req, res) => {
@@ -88,14 +91,16 @@ app.put('/products/:id', async (req, res) => {
   );
   if (rows.length === 0) return res.status(404).json({ error: 'producto no encontrado' });
   res.json(rows[0]);
+  notify({ entity: 'product', entityId: id, action: 'updated', message: `Producto actualizado: ${rows[0].name} ($${rows[0].price}, stock ${rows[0].stock})`, requestId: req.get('x-request-id') });
 });
 
 app.delete('/products/:id', async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return res.status(400).json({ error: 'id invalido' });
-  const { rowCount } = await pool.query('DELETE FROM products WHERE id = $1', [id]);
-  if (rowCount === 0) return res.status(404).json({ error: 'producto no encontrado' });
+  const { rows } = await pool.query('DELETE FROM products WHERE id = $1 RETURNING name', [id]);
+  if (rows.length === 0) return res.status(404).json({ error: 'producto no encontrado' });
   res.status(204).end();
+  notify({ entity: 'product', entityId: id, action: 'deleted', message: `Producto eliminado: ${rows[0].name}`, requestId: req.get('x-request-id') });
 });
 
 // ---- Errores ----
