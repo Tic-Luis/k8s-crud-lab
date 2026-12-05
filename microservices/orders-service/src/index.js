@@ -9,6 +9,7 @@ const SERVICE = 'orders-service';
 const PORT = Number(process.env.PORT ?? 3000);
 const USERS_URL = process.env.USERS_SERVICE_URL ?? 'http://users-service:3000';
 const PRODUCTS_URL = process.env.PRODUCTS_SERVICE_URL ?? 'http://products-service:3000';
+const DEPENDENCY_TIMEOUT_MS = Number(process.env.DEPENDENCY_TIMEOUT_MS ?? 3000);
 const STATUSES = ['pending', 'paid', 'shipped', 'cancelled'];
 
 const notify = createNotifier(SERVICE);
@@ -50,7 +51,7 @@ async function fetchResource(baseUrl, path, requestId) {
   try {
     response = await fetch(`${baseUrl}${path}`, {
       headers: requestId ? { 'x-request-id': requestId } : {},
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(DEPENDENCY_TIMEOUT_MS),
     });
   } catch (err) {
     throw new DependencyError(503, `no se pudo contactar ${baseUrl} (${err.name})`);
@@ -169,7 +170,7 @@ app.use((err, req, res, next) => {
 
 // ---- Arranque y apagado ordenado ----
 const server = app.listen(PORT, () => {
-  console.log(JSON.stringify({ level: 'info', service: SERVICE, msg: `escuchando en el puerto ${PORT}`, users: USERS_URL, products: PRODUCTS_URL }));
+  console.log(JSON.stringify({ level: 'info', service: SERVICE, msg: `escuchando en el puerto ${PORT}`, environment: process.env.APP_ENVIRONMENT ?? 'local', users: USERS_URL, products: PRODUCTS_URL }));
 });
 
 function shutdown(signal) {

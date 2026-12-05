@@ -64,7 +64,7 @@ k8s-crud-lab/
 │   ├── storage/                  storage-class.yaml, persistent-volume.yaml, persistent-volume-claim.yaml
 │   ├── database/                 deployment.yaml, service.yaml, configmap.yaml, init.sql, app-user.sh, migrations/
 │   ├── secrets/                  postgres-secret.example.yaml (el real NO se sube a Git)
-│   ├── configmaps/               global-configmap.yaml (solo configuración compartida)
+│   ├── configmaps/               global-configmap.yaml (solo lo compartido: entorno y datos de la BD)
 │   └── ingress/                  ingress.yaml (opcional; el laboratorio usa NodePort)
 ├── argocd/                       Applications de Argo CD
 ├── scripts/                      build-images, load-images, deploy, delete, status, test-api…
@@ -79,7 +79,7 @@ k8s-crud-lab/
 | 1 | Estructura de carpetas modular | ✅ |
 | 2 | Cinco microservicios independientes (nuevo: notifications-service) | ✅ |
 | 3 | PostgreSQL y almacenamiento persistente (tabla notifications) | ✅ |
-| 4 | ConfigMaps (global y por servicio) y Secrets separados | pendiente |
+| 4 | ConfigMaps (global y por servicio) y Secrets separados | ✅ |
 | 5 | Deployments, Services y HPA individuales | pendiente |
 | 6 | Frontend: dashboard, menú lateral, módulo de notificaciones | pendiente |
 | 7 | Scripts de despliegue (deploy/status/delete por componente) | pendiente |

@@ -1,0 +1,18 @@
+# ConfigMap PROPIO de notifications-service: puerto, pool y limites del listado.
+# No consume ningun otro microservicio: solo PostgreSQL.
+# Se combina con el ConfigMap global (crud-global-config: DB_HOST, DB_PORT, DB_NAME, APP_ENVIRONMENT).
+# Las credenciales NO van aqui: el Deployment las toma del Secret postgres-credentials con secretKeyRef.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notifications-service-config
+  namespace: crud-lab
+  labels:
+    app.kubernetes.io/name: notifications-service
+    app.kubernetes.io/component: config
+    app.kubernetes.io/part-of: crud-lab
+data:
+  PORT: "3000"
+  DB_POOL_MAX: "5"
+  NOTIFICATIONS_LIST_DEFAULT: "100"   # notificaciones devueltas si no se indica ?limit
+  NOTIFICATIONS_LIST_MAX: "500"       # tope de ?limit

@@ -1,0 +1,20 @@
+# ConfigMap PROPIO de orders-service: puerto, pool, servicios que consulta al validar un pedido y notificaciones.
+# Se combina con el ConfigMap global (crud-global-config: DB_HOST, DB_PORT, DB_NAME, APP_ENVIRONMENT).
+# Las credenciales NO van aqui: el Deployment las toma del Secret postgres-credentials con secretKeyRef.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-service-config
+  namespace: crud-lab
+  labels:
+    app.kubernetes.io/name: orders-service
+    app.kubernetes.io/component: config
+    app.kubernetes.io/part-of: crud-lab
+data:
+  PORT: "3000"
+  DB_POOL_MAX: "5"
+  USERS_SERVICE_URL: "http://users-service:3000"          # valida que el usuario exista
+  PRODUCTS_SERVICE_URL: "http://products-service:3000"    # valida el producto y toma su precio
+  DEPENDENCY_TIMEOUT_MS: "3000"       # espera maxima a users/products (despues: 503)
+  NOTIFICATIONS_SERVICE_URL: "http://notifications-service:3000"
+  NOTIFICATIONS_TIMEOUT_MS: "2000"

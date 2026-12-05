@@ -1,0 +1,20 @@
+# ConfigMap PROPIO de api-gateway: puerto, tabla de enrutamiento y timeouts.
+# El gateway no habla con PostgreSQL: no recibe ni el ConfigMap global ni credenciales.
+# Se combina con el ConfigMap global (crud-global-config: DB_HOST, DB_PORT, DB_NAME, APP_ENVIRONMENT).
+# Las credenciales NO van aqui: el Deployment las toma del Secret postgres-credentials con secretKeyRef.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-gateway-config
+  namespace: crud-lab
+  labels:
+    app.kubernetes.io/name: api-gateway
+    app.kubernetes.io/component: config
+    app.kubernetes.io/part-of: crud-lab
+data:
+  PORT: "8080"
+  USERS_SERVICE_URL: "http://users-service:3000"
+  PRODUCTS_SERVICE_URL: "http://products-service:3000"
+  ORDERS_SERVICE_URL: "http://orders-service:3000"
+  NOTIFICATIONS_SERVICE_URL: "http://notifications-service:3000"
+  UPSTREAM_TIMEOUT_MS: "5000"         # tiempo maximo de espera de un microservicio (despues: 504)

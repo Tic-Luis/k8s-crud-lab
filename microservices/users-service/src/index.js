@@ -118,7 +118,7 @@ app.use((err, req, res, next) => {
 
 // ---- Arranque y apagado ordenado (Kubernetes envia SIGTERM antes de matar el Pod) ----
 const server = app.listen(PORT, () => {
-  console.log(JSON.stringify({ level: 'info', service: SERVICE, msg: `escuchando en el puerto ${PORT}` }));
+  console.log(JSON.stringify({ level: 'info', service: SERVICE, msg: `escuchando en el puerto ${PORT}`, environment: process.env.APP_ENVIRONMENT ?? 'local' }));
 });
 
 function shutdown(signal) {

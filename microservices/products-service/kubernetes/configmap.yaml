@@ -1,0 +1,17 @@
+# ConfigMap PROPIO de products-service: puerto, pool de conexiones y destino de sus notificaciones.
+# Se combina con el ConfigMap global (crud-global-config: DB_HOST, DB_PORT, DB_NAME, APP_ENVIRONMENT).
+# Las credenciales NO van aqui: el Deployment las toma del Secret postgres-credentials con secretKeyRef.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: products-service-config
+  namespace: crud-lab
+  labels:
+    app.kubernetes.io/name: products-service
+    app.kubernetes.io/component: config
+    app.kubernetes.io/part-of: crud-lab
+data:
+  PORT: "3000"
+  DB_POOL_MAX: "5"
+  NOTIFICATIONS_SERVICE_URL: "http://notifications-service:3000"
+  NOTIFICATIONS_TIMEOUT_MS: "2000"

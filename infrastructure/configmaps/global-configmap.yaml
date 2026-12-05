@@ -1,18 +1,18 @@
-# Configuracion NO sensible compartida por los microservicios.
-# Los nombres de host son nombres DNS de Services dentro del namespace crud-lab.
+# ConfigMap GLOBAL: solo la configuracion que comparten TODOS los servicios que usan la base de datos.
+# Lo propio de cada microservicio (puerto, URLs que consume, timeouts) va en su propio ConfigMap:
+#   microservices/<servicio>/kubernetes/configmap.yaml
+# Nunca contrasenas ni usuarios: eso vive solo en infrastructure/secrets/ (Secret postgres-credentials).
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: crud-config
+  name: crud-global-config
   namespace: crud-lab
   labels:
+    app.kubernetes.io/name: crud-global-config
+    app.kubernetes.io/component: config
     app.kubernetes.io/part-of: crud-lab
 data:
-  DB_HOST: "postgres"            # = postgres.crud-lab.svc.cluster.local
+  APP_ENVIRONMENT: "laboratorio"   # entorno: aparece en el log de arranque de cada servicio
+  DB_HOST: "postgres"              # Service ClusterIP = postgres.crud-lab.svc.cluster.local
   DB_PORT: "5432"
   DB_NAME: "crud_db"
-  DB_POOL_MAX: "5"
-  USERS_SERVICE_URL: "http://users-service:3000"
-  PRODUCTS_SERVICE_URL: "http://products-service:3000"
-  ORDERS_SERVICE_URL: "http://orders-service:3000"
-  UPSTREAM_TIMEOUT_MS: "5000"
