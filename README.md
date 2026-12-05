@@ -68,7 +68,7 @@ k8s-crud-lab/
 │   ├── metrics-server/           v0.9.1 oficial + parche del laboratorio (necesario para los HPA)
 │   ├── ingress/                  ingress.yaml (opcional; el laboratorio usa NodePort)
 │   └── kustomization.yaml        kubectl apply -k infrastructure
-├── argocd/                       Applications de Argo CD
+├── argocd/                       root-app.yaml + apps/ (una Application por componente)
 ├── scripts/                      deploy, status, delete, build-images, load-images, test-api, generate-*
 ├── docker-compose.yaml           todo el sistema en la PC para desarrollo
 └── README.md
@@ -88,8 +88,25 @@ k8s-crud-lab/
 | 8 | Desplegar y probar el CRUD | pendiente |
 | 9 | Persistencia, escalamiento y recuperación ante fallos | pendiente |
 
-La versión anterior (todo en `kubernetes/`) sigue desplegada desde la rama `main`; esta estructura
-se trabaja en la rama `estructura-modular` y pasa a `main` en la Fase 8.
+## Argo CD: una aplicación por componente
+
+`argocd/root-app.yaml` es una Application raíz (patrón *app of apps*) que crea una Application por
+componente desde `argocd/apps/`. En la interfaz de Argo CD (https://192.168.56.10:30443) cada una es su
+propia tarjeta, con su estado de sincronización y salud:
+
+| Application | Carpeta | Ola |
+|---|---|---|
+| crud-metrics-server | infrastructure/metrics-server | -1 |
+| crud-infrastructure | infrastructure | 0 |
+| crud-notifications | microservices/notifications-service/kubernetes | 1 |
+| crud-users / crud-products | microservices/{users,products}-service/kubernetes | 2 |
+| crud-orders | microservices/orders-service/kubernetes | 3 |
+| crud-gateway | microservices/api-gateway/kubernetes | 4 |
+| crud-frontend | frontend/kubernetes | 5 |
+
+Todas con sincronización automática, `prune` y `selfHeal`: el flujo normal es **cambiar Git y hacer push**.
+El namespace, el PV y el PVC llevan `Prune=false,Delete=false`: Argo CD nunca los borra.
+El Secret `postgres-credentials` no está en Git y se aplica a mano.
 
 ## Uso
 

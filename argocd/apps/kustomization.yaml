@@ -1,0 +1,12 @@
+# Las Applications hijas que crea la app raiz (argocd/root-app.yaml)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - metrics-server.yaml
+  - infrastructure.yaml
+  - notifications.yaml
+  - users.yaml
+  - products.yaml
+  - orders.yaml
+  - gateway.yaml
+  - frontend.yaml

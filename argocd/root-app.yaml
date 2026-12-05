@@ -1,0 +1,29 @@
+# Patron "app of apps": UNA Application raiz que crea una Application por componente
+# (argocd/apps/). En la interfaz de Argo CD cada componente se ve como su propia tarjeta,
+# con su estado de sincronizacion y salud, y se puede sincronizar o revisar por separado.
+#
+# Aplicar una sola vez (en el master):  kubectl apply -f argocd/root-app.yaml
+# Despues todo cambia con git push. El Secret postgres-credentials NO esta en Git: se aplica a mano
+# (bash scripts/deploy.sh infrastructure lo hace, o kubectl apply -f infrastructure/secrets/postgres-secret.yaml).
+#
+# Sin finalizer a proposito: borrar la raiz NO borra las aplicaciones hijas ni la aplicacion en marcha.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: crud-lab-root
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: crud-lab
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Tic-Luis/k8s-crud-lab.git
+    targetRevision: main
+    path: argocd/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

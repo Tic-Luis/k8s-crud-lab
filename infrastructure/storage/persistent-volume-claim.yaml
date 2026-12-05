@@ -5,6 +5,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: postgres-data
   namespace: crud-lab
+  annotations:
+    # Argo CD nunca lo poda ni lo borra (ni al eliminar la Application): aqui viven los datos
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
   labels:
     app.kubernetes.io/name: postgres-data
     app.kubernetes.io/component: storage

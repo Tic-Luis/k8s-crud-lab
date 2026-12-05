@@ -1,0 +1,37 @@
+# Argo CD: products-service
+# Manifiestos: microservices/products-service/kubernetes/  (Kustomize)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: crud-products
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: crud-lab
+    app.kubernetes.io/component: products
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"     # orden dentro de la app raiz: menor primero
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io   # al borrar esta Application se borran sus recursos
+                                               # (salvo los marcados Delete=false: namespace, PV y PVC)
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Tic-Luis/k8s-crud-lab.git
+    targetRevision: main
+    path: microservices/products-service/kubernetes
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: crud-lab
+  syncPolicy:
+    automated:
+      prune: true                             # lo que se borre de Git se borra del cluster
+      selfHeal: true                          # lo que se cambie a mano vuelve a lo que dice Git
+    syncOptions:
+      - CreateNamespace=false
+      - ApplyOutOfSyncOnly=true
+    retry:                                    # reintenta si una dependencia aun no esta lista
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
