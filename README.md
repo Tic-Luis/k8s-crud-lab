@@ -86,7 +86,7 @@ k8s-crud-lab/
 | 6 | Frontend: dashboard, menú lateral, módulo de notificaciones | ✅ |
 | 7 | Scripts de despliegue (deploy/status/delete por componente) + docker compose | ✅ |
 | 8 | Desplegar y probar el CRUD (Argo CD por componente, 30/30 pruebas) | ✅ |
-| 9 | Persistencia, escalamiento y recuperación ante fallos | pendiente |
+| 9 | Persistencia, escalamiento y recuperación ante fallos (ver resultados abajo) | ✅ |
 
 ## Argo CD: una aplicación por componente
 
@@ -107,6 +107,27 @@ propia tarjeta, con su estado de sincronización y salud:
 Todas con sincronización automática, `prune` y `selfHeal`: el flujo normal es **cambiar Git y hacer push**.
 El namespace, el PV y el PVC llevan `Prune=false,Delete=false`: Argo CD nunca los borra.
 El Secret `postgres-credentials` no está en Git y se aplica a mano.
+
+## Pruebas de resiliencia (Fase 9, 5 dic 2026)
+
+| Prueba | Resultado |
+|---|---|
+| Borrar el Pod de PostgreSQL | Nuevo Pod en worker1 (lo exige el PV local) en ~7 s; ~6 s de respuestas 503 "base de datos no disponible"; **el registro testigo sobrevivió** |
+| Carga: 40 clientes durante 200 s | HPA escaló gateway 1→3, notifications 1→3, users/products/orders 1→2 (de uno en uno); al terminar, regresó a 1 en ~3 min |
+| Borrar el Pod de users-service (1 réplica) | ~10 s de 502 hasta que el Pod nuevo estuvo listo |
+| Borrar un Pod del frontend (2 réplicas) | **0 errores**: la otra réplica siguió atendiendo |
+| Borrar todos los Pods de la app a la vez | Recuperación completa en ~55 s, sin intervención |
+| Cambiar a mano un ConfigMap (DB_POOL_MAX 5→50) | Argo CD lo regresó a 5 en **2 s** |
+| Borrar a mano el Service de notifications | Argo CD lo recreó en **3 s** |
+| notifications-service apagado | El CRUD siguió respondiendo (30–80 ms); los avisos se pierden (best effort) con un `warn` en el log; `/api/health` = degraded |
+| La PC se suspendió 14 h con las VMs pausadas | Al despertar, el clúster siguió sano; se sincronizó la hora (`systemd-timesyncd`) |
+
+**Lecciones:**
+- Con `minReplicas: 1`, borrar el único Pod de un servicio deja ~10 s sin servicio. Para alta disponibilidad,
+  `minReplicas: 2` (como el frontend, que no tuvo cortes).
+- PostgreSQL es un punto único de falla (1 réplica, PV local en worker1): si worker1 cae, la base no puede
+  moverse a otro nodo. En producción: almacenamiento en red o replicación (por ejemplo, un operador de PostgreSQL).
+- Escalar un Deployment a 0 desactiva su HPA y Argo CD no administra réplicas: se recupera con `kubectl scale --replicas=1`.
 
 ## Uso
 
