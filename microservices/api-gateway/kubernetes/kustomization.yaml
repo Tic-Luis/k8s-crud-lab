@@ -1,0 +1,9 @@
+# Todo lo de api-gateway en un solo lugar: kubectl apply -k microservices/api-gateway/kubernetes
+# Requiere antes la infraestructura (namespace, ConfigMap global, Secret, PostgreSQL).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - hpa.yaml

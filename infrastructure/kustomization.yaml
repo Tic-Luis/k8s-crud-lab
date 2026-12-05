@@ -1,0 +1,18 @@
+# Infraestructura compartida del CRUD: kubectl apply -k infrastructure
+# Orden logico (kustomize lo respeta por tipo): Namespace -> StorageClass/PV/PVC -> ConfigMaps -> Service -> Deployment.
+#
+# NO incluye, a proposito:
+#   secrets/        el Secret real no esta en Git; se aplica a mano antes:  kubectl apply -f infrastructure/secrets/postgres-secret.yaml
+#   metrics-server/ es de todo el cluster (kube-system):                     kubectl apply -k infrastructure/metrics-server
+#   ingress/        opcional; el laboratorio usa NodePort y no tiene controlador Ingress
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace/namespace.yaml
+  - storage/storage-class.yaml
+  - storage/persistent-volume.yaml
+  - storage/persistent-volume-claim.yaml
+  - configmaps/global-configmap.yaml
+  - database/configmap.yaml
+  - database/service.yaml
+  - database/deployment.yaml

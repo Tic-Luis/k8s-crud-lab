@@ -1,4 +1,5 @@
-# Service ClusterIP del api-gateway: el frontend (nginx) lo llama como http://api-gateway:8080
+# Service ClusterIP de api-gateway: nombre DNS estable dentro del cluster
+# (http://api-gateway:8080) que reparte el trafico entre sus Pods listos. No se expone fuera.
 apiVersion: v1
 kind: Service
 metadata:
@@ -6,7 +7,7 @@ metadata:
   namespace: crud-lab
   labels:
     app.kubernetes.io/name: api-gateway
-    app.kubernetes.io/component: gateway
+    app.kubernetes.io/component: api-gateway
     app.kubernetes.io/part-of: crud-lab
 spec:
   type: ClusterIP

@@ -58,14 +58,16 @@ k8s-crud-lab/
 │   ├── products-service/         src/, kubernetes/, Dockerfile
 │   ├── orders-service/           src/, kubernetes/, Dockerfile
 │   └── notifications-service/    src/, kubernetes/, Dockerfile
-│       └── kubernetes/           deployment.yaml, service.yaml, configmap.yaml, hpa.yaml
+│       └── kubernetes/           deployment.yaml, service.yaml, configmap.yaml, hpa.yaml, kustomization.yaml
 ├── infrastructure/
 │   ├── namespace/                namespace.yaml (Pod Security restricted)
 │   ├── storage/                  storage-class.yaml, persistent-volume.yaml, persistent-volume-claim.yaml
 │   ├── database/                 deployment.yaml, service.yaml, configmap.yaml, init.sql, app-user.sh, migrations/
 │   ├── secrets/                  postgres-secret.example.yaml (el real NO se sube a Git)
 │   ├── configmaps/               global-configmap.yaml (solo lo compartido: entorno y datos de la BD)
-│   └── ingress/                  ingress.yaml (opcional; el laboratorio usa NodePort)
+│   ├── metrics-server/           v0.9.1 oficial + parche del laboratorio (necesario para los HPA)
+│   ├── ingress/                  ingress.yaml (opcional; el laboratorio usa NodePort)
+│   └── kustomization.yaml        kubectl apply -k infrastructure
 ├── argocd/                       Applications de Argo CD
 ├── scripts/                      build-images, load-images, deploy, delete, status, test-api…
 ├── docker-compose.yaml           todo el sistema en la PC para desarrollo
@@ -80,7 +82,7 @@ k8s-crud-lab/
 | 2 | Cinco microservicios independientes (nuevo: notifications-service) | ✅ |
 | 3 | PostgreSQL y almacenamiento persistente (tabla notifications) | ✅ |
 | 4 | ConfigMaps (global y por servicio) y Secrets separados | ✅ |
-| 5 | Deployments, Services y HPA individuales | pendiente |
+| 5 | Deployments, Services y HPA individuales (+ metrics-server) | ✅ |
 | 6 | Frontend: dashboard, menú lateral, módulo de notificaciones | pendiente |
 | 7 | Scripts de despliegue (deploy/status/delete por componente) | pendiente |
 | 8 | Desplegar y probar el CRUD | pendiente |

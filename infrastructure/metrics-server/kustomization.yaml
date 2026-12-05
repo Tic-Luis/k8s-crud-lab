@@ -1,0 +1,27 @@
+# metrics-server v0.9.1: mide CPU y memoria de nodos y Pods (kubectl top) y alimenta a los HPA.
+# components.yaml es el manifiesto OFICIAL sin modificar, descargado de:
+#   https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.1/components.yaml
+#   sha256 3c7f57cdbee0f57fb0259a150e8f6d6cb4f29d72d1aa5dce8803151dd6d4c2a1
+# Los ajustes del laboratorio van como parche aqui abajo, para que se vea que se cambio.
+#
+# Aplicar:  kubectl apply -k infrastructure/metrics-server
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - components.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: metrics-server
+      namespace: kube-system
+    patch: |-
+      # Los kubelet de kubeadm usan un certificado autofirmado (no firmado por la CA del cluster),
+      # por eso metrics-server no puede verificarlo. En un laboratorio se omite la verificacion.
+      # En produccion: serverTLSBootstrap: true en la config de kubelet + aprobar los CSR, y quitar esta linea.
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --kubelet-insecure-tls
+      # Usar la IP Host-only (192.168.56.x, la InternalIP de cada nodo), no la de NAT
+      - op: replace
+        path: /spec/template/spec/containers/0/args/2
+        value: --kubelet-preferred-address-types=InternalIP

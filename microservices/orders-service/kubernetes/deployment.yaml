@@ -1,4 +1,8 @@
-# orders-service: 2 replicas. Habla con PostgreSQL como crud_app y con users/products-service por DNS.
+# orders-service: CRUD de pedidos. Valida usuario y producto con users-service y products-service,
+# guarda en PostgreSQL como crud_app y avisa a notifications-service.
+#
+# Sin "replicas": el numero de Pods lo decide su HPA (hpa.yaml, de 1 a 3).
+# Si el Deployment fijara replicas, cada sincronizacion de Argo CD pelearia con el HPA.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -7,26 +11,25 @@ metadata:
   labels:
     app.kubernetes.io/name: orders-service
     app.kubernetes.io/component: backend
+    app.kubernetes.io/version: "2.0.0"
     app.kubernetes.io/part-of: crud-lab
-    app.kubernetes.io/version: "1.0.0"
 spec:
-  replicas: 2
   revisionHistoryLimit: 5                 # ReplicaSets anteriores que se guardan para "kubectl rollout undo"
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxUnavailable: 0                   # al actualizar, nunca baja de 2 Pods listos
+      maxUnavailable: 0                   # al actualizar, primero arranca el Pod nuevo y luego se va el viejo
       maxSurge: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: orders-service
+      app.kubernetes.io/name: orders-service      # inmutable: no incluye version para poder actualizar
   template:
     metadata:
       labels:
         app.kubernetes.io/name: orders-service
         app.kubernetes.io/component: backend
+        app.kubernetes.io/version: "2.0.0"
         app.kubernetes.io/part-of: crud-lab
-        app.kubernetes.io/version: "1.0.0"
     spec:
       automountServiceAccountToken: false # la app no usa la API de Kubernetes
       terminationGracePeriodSeconds: 30
@@ -46,17 +49,20 @@ spec:
               app.kubernetes.io/name: orders-service
       containers:
         - name: orders-service
-          image: lab.local/crud-lab/orders-service:1.0.0
+          image: lab.local/crud-lab/orders-service:2.0.0
           imagePullPolicy: Never          # imagen local importada en containerd (no hay registro)
           ports:
             - name: http
               containerPort: 3000
+          # 1) ConfigMap global (DB_HOST, DB_PORT, DB_NAME, APP_ENVIRONMENT)  2) ConfigMap propio.
+          # Si una llave existiera en los dos, gana el ultimo de la lista (el propio).
           envFrom:
             - configMapRef:
-                name: crud-config         # DB_HOST, DB_PORT, DB_NAME, DB_POOL_MAX, URLs de servicios
+                name: crud-global-config
+            - configMapRef:
+                name: orders-service-config
+          # Credenciales: solo usuario y contrasena de la APP, leidas del Secret (nunca escritas aqui)
           env:
-            - name: PORT
-              value: "3000"
             - name: DB_USER
               valueFrom:
                 secretKeyRef:
@@ -72,10 +78,12 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          # Los requests son la base del HPA: 70% de 50m = 35m de CPU; 80% de 96Mi = ~77Mi de memoria.
+          # Medido con metrics-server en reposo: ~1m de CPU y 23-30Mi de memoria por Pod.
           resources:
             requests:
               cpu: 50m
-              memory: 64Mi
+              memory: 96Mi
             limits:
               cpu: 500m
               memory: 256Mi

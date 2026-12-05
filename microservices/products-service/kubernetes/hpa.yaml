@@ -1,0 +1,45 @@
+# HorizontalPodAutoscaler de products-service: entre 1 y 3 Pods segun CPU y memoria.
+# Porcentajes sobre los "requests" del Deployment (50m de CPU, 96Mi de memoria).
+# Necesita metrics-server (infrastructure/metrics-server). Ver estado:  kubectl -n crud-lab get hpa
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: products-service
+  namespace: crud-lab
+  labels:
+    app.kubernetes.io/name: products-service
+    app.kubernetes.io/component: autoscaling
+    app.kubernetes.io/part-of: crud-lab
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: products-service
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0       # sube en cuanto se supera el umbral
+      policies:
+        - type: Pods
+          value: 1                        # de uno en uno
+          periodSeconds: 30
+    scaleDown:
+      stabilizationWindowSeconds: 120     # espera 2 minutos de calma antes de quitar Pods (evita subir/bajar sin parar)
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60

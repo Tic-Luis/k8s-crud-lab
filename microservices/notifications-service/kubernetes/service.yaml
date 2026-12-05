@@ -1,0 +1,19 @@
+# Service ClusterIP de notifications-service: nombre DNS estable dentro del cluster
+# (http://notifications-service:3000) que reparte el trafico entre sus Pods listos. No se expone fuera.
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifications-service
+  namespace: crud-lab
+  labels:
+    app.kubernetes.io/name: notifications-service
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: crud-lab
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: notifications-service
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

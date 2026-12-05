@@ -1,4 +1,8 @@
-# api-gateway: punto de entrada REST. No tiene credenciales de la base de datos (no las necesita).
+# api-gateway: Punto de entrada REST: recibe /api/* del frontend y lo reenvia a cada microservicio.
+# No habla con PostgreSQL: no recibe el ConfigMap global ni credenciales (solo APP_ENVIRONMENT).
+#
+# Sin "replicas": el numero de Pods lo decide su HPA (hpa.yaml, de 1 a 3).
+# Si el Deployment fijara replicas, cada sincronizacion de Argo CD pelearia con el HPA.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -6,29 +10,28 @@ metadata:
   namespace: crud-lab
   labels:
     app.kubernetes.io/name: api-gateway
-    app.kubernetes.io/component: gateway
+    app.kubernetes.io/component: api-gateway
+    app.kubernetes.io/version: "2.0.0"
     app.kubernetes.io/part-of: crud-lab
-    app.kubernetes.io/version: "1.0.0"
 spec:
-  replicas: 2
-  revisionHistoryLimit: 5
+  revisionHistoryLimit: 5                 # ReplicaSets anteriores que se guardan para "kubectl rollout undo"
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxUnavailable: 0
+      maxUnavailable: 0                   # al actualizar, primero arranca el Pod nuevo y luego se va el viejo
       maxSurge: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: api-gateway
+      app.kubernetes.io/name: api-gateway      # inmutable: no incluye version para poder actualizar
   template:
     metadata:
       labels:
         app.kubernetes.io/name: api-gateway
-        app.kubernetes.io/component: gateway
+        app.kubernetes.io/component: api-gateway
+        app.kubernetes.io/version: "2.0.0"
         app.kubernetes.io/part-of: crud-lab
-        app.kubernetes.io/version: "1.0.0"
     spec:
-      automountServiceAccountToken: false
+      automountServiceAccountToken: false # la app no usa la API de Kubernetes
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
@@ -36,6 +39,7 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      # Reparte las replicas entre nodos: si un worker cae, sigue habiendo una en el otro
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -45,40 +49,36 @@ spec:
               app.kubernetes.io/name: api-gateway
       containers:
         - name: api-gateway
-          image: lab.local/crud-lab/api-gateway:1.0.0
-          imagePullPolicy: Never
+          image: lab.local/crud-lab/api-gateway:2.0.0
+          imagePullPolicy: Never          # imagen local importada en containerd (no hay registro)
           ports:
             - name: http
               containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: api-gateway-config     # puerto, URLs de los microservicios y timeout
           env:
-            - name: PORT
-              value: "8080"
-            # Solo las URLs de los servicios, no los datos de la base de datos
-            - name: USERS_SERVICE_URL
+            # Del ConfigMap global solo toma el entorno: ni datos de la base ni credenciales
+            - name: APP_ENVIRONMENT
               valueFrom:
-                configMapKeyRef: { name: crud-config, key: USERS_SERVICE_URL }
-            - name: PRODUCTS_SERVICE_URL
-              valueFrom:
-                configMapKeyRef: { name: crud-config, key: PRODUCTS_SERVICE_URL }
-            - name: ORDERS_SERVICE_URL
-              valueFrom:
-                configMapKeyRef: { name: crud-config, key: ORDERS_SERVICE_URL }
-            - name: UPSTREAM_TIMEOUT_MS
-              valueFrom:
-                configMapKeyRef: { name: crud-config, key: UPSTREAM_TIMEOUT_MS }
+                configMapKeyRef:
+                  name: crud-global-config
+                  key: APP_ENVIRONMENT
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          # Los requests son la base del HPA: 70% de 50m = 35m de CPU; 80% de 96Mi = ~77Mi de memoria.
+          # Medido con metrics-server en reposo: ~1m de CPU y 23-30Mi de memoria por Pod.
           resources:
             requests:
               cpu: 50m
-              memory: 64Mi
+              memory: 96Mi
             limits:
               cpu: 500m
               memory: 256Mi
-          # El gateway esta "listo" aunque un servicio interno falle: responde 502 con un mensaje claro
+          # readiness: el gateway esta listo aunque un servicio interno falle (responde 502/504 claros)
           readinessProbe:
             httpGet:
               path: /health/ready
@@ -87,6 +87,7 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
+          # liveness: reinicia el contenedor si el proceso deja de responder ~1 minuto
           livenessProbe:
             httpGet:
               path: /health/live
