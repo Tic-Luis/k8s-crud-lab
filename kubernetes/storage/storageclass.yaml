@@ -1,0 +1,11 @@
+# StorageClass para volumenes locales creados a mano (sin aprovisionador automatico).
+# WaitForFirstConsumer: el PVC se enlaza al PV cuando se programa el Pod, respetando el nodo del PV.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-storage
+  labels:
+    app.kubernetes.io/part-of: crud-lab
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain

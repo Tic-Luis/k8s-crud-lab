@@ -1,0 +1,28 @@
+# PersistentVolume: un disco real del clúster. Aqui es la carpeta /mnt/data/postgres de worker1.
+# "local" (en vez de hostPath) obliga a Kubernetes a programar el Pod en ese nodo (nodeAffinity),
+# asi PostgreSQL siempre encuentra sus datos aunque el Pod se elimine y se vuelva a crear.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: postgres-pv
+  labels:
+    app.kubernetes.io/part-of: crud-lab
+    app.kubernetes.io/component: database
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes:
+    - ReadWriteOnce                          # un solo nodo puede montarlo a la vez
+  persistentVolumeReclaimPolicy: Retain      # si se borra el PVC, los datos NO se borran
+  storageClassName: local-storage
+  volumeMode: Filesystem
+  local:
+    path: /mnt/data/postgres
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - k8s-worker1-oaxaca

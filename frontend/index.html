@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CRUD Lab · Kubernetes</title>
+  <style>
+    :root {
+      --bg: #f4f6fa; --surface: #ffffff; --border: #e2e6ee; --text: #1c2333; --muted: #667085;
+      --primary: #2f6fed; --primary-dark: #2257c4; --danger: #d92d20; --ok: #12b76a; --warn: #f79009;
+      --radius: 10px; --shadow: 0 1px 3px rgba(16, 24, 40, .08), 0 1px 2px rgba(16, 24, 40, .04);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    header { background: #101828; color: #fff; padding: 0 24px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; min-height: 60px; }
+    header h1 { font-size: 18px; margin: 0; font-weight: 600; white-space: nowrap; }
+    header h1 span { color: #84adff; }
+    nav { display: flex; gap: 4px; flex: 1; }
+    nav button { background: transparent; border: 0; color: #d0d5dd; padding: 8px 14px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+    nav button:hover { background: #1d2939; color: #fff; }
+    nav button.active { background: var(--primary); color: #fff; }
+    .health { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: #1d2939; color: #d0d5dd; }
+    .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .pill.up::before { background: var(--ok); }
+    .pill.down::before { background: var(--danger); }
+    main { max-width: 1180px; margin: 24px auto; padding: 0 16px; display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+    .card h2 { margin: 0 0 4px; font-size: 16px; }
+    .card p.sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 5px; }
+    input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 14px; background: #fff; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #b2ccff; border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 70px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions { display: flex; gap: 8px; margin-top: 18px; }
+    .btn { border: 1px solid transparent; border-radius: 8px; padding: 9px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-light { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-light:hover { background: #f2f4f7; }
+    .btn-danger { background: #fff; border-color: #fecdca; color: var(--danger); }
+    .btn-danger:hover { background: #fef3f2; }
+    .btn-sm { padding: 5px 10px; font-size: 13px; }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .toolbar input { max-width: 260px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 10px; border-bottom: 1px solid #f0f2f5; vertical-align: middle; }
+    tr:hover td { background: #f9fafb; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.row-actions { white-space: nowrap; text-align: right; }
+    td.row-actions .btn + .btn { margin-left: 6px; }
+    .empty { text-align: center; color: var(--muted); padding: 28px; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .badge.pending { background: #fffaeb; color: #b54708; }
+    .badge.paid { background: #eff8ff; color: #175cd3; }
+    .badge.shipped { background: #ecfdf3; color: #027a48; }
+    .badge.cancelled { background: #f2f4f7; color: #475467; }
+    .count { color: var(--muted); font-size: 13px; }
+    #toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+    .toast { min-width: 260px; max-width: 380px; padding: 12px 14px; border-radius: 8px; color: #fff; font-size: 14px; box-shadow: 0 8px 24px rgba(16, 24, 40, .18); animation: in .2s ease-out; }
+    .toast.ok { background: #027a48; } .toast.error { background: #b42318; }
+    @keyframes in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+    dialog { border: 0; border-radius: var(--radius); padding: 22px; max-width: 400px; box-shadow: 0 20px 40px rgba(16, 24, 40, .25); }
+    dialog::backdrop { background: rgba(16, 24, 40, .45); }
+    dialog h3 { margin: 0 0 8px; font-size: 17px; }
+    dialog p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    dialog .actions { justify-content: flex-end; margin: 0; }
+    .hidden { display: none; }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+      header { padding: 10px 16px; }
+      nav { order: 3; flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CRUD Lab <span>· Kubernetes</span></h1>
+    <nav id="menu" aria-label="Menú principal">
+      <button data-module="users" class="active">Usuarios</button>
+      <button data-module="products">Productos</button>
+      <button data-module="orders">Pedidos</button>
+    </nav>
+    <div class="health" id="health" title="Estado de los microservicios (GET /api/health)"></div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2 id="form-title">Nuevo usuario</h2>
+      <p class="sub" id="form-sub">Completa los datos y guarda.</p>
+      <form id="form" novalidate>
+        <div id="fields"></div>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" id="btn-save">Guardar</button>
+          <button type="button" class="btn btn-light hidden" id="btn-cancel">Cancelar edición</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <div>
+          <h2 id="list-title">Usuarios</h2>
+          <span class="count" id="count"></span>
+        </div>
+        <div style="display:flex; gap:8px; flex:1; justify-content:flex-end">
+          <input type="search" id="search" placeholder="Buscar…" aria-label="Buscar">
+          <button class="btn btn-light" id="btn-reload" title="Volver a consultar">↻</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="confirm">
+    <h3 id="confirm-title">¿Eliminar registro?</h3>
+    <p id="confirm-text">Esta acción no se puede deshacer.</p>
+    <div class="actions">
+      <button class="btn btn-light" value="cancel" id="confirm-no">Cancelar</button>
+      <button class="btn btn-danger" value="ok" id="confirm-yes">Eliminar</button>
+    </div>
+  </dialog>
+
+  <div id="toasts" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+    // Todas las operaciones van a /api/* -> nginx -> api-gateway -> microservicio -> PostgreSQL.
+    const API = '/api';
+    const STATUS_LABEL = { pending: 'Pendiente', paid: 'Pagado', shipped: 'Enviado', cancelled: 'Cancelado' };
+    const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+    const dateFmt = new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+
+    // Cache de usuarios y productos: la tabla de pedidos muestra nombres en vez de ids.
+    const cache = { users: [], products: [] };
+    const userName = (id) => cache.users.find((u) => u.id === id)?.name ?? `#${id}`;
+    const productName = (id) => cache.products.find((p) => p.id === id)?.name ?? `#${id}`;
+
+    const MODULES = {
+      users: {
+        title: 'Usuarios', singular: 'usuario', path: 'users',
+        fields: [
+          { name: 'name', label: 'Nombre', type: 'text', required: true, maxlength: 100 },
+          { name: 'email', label: 'Correo electrónico', type: 'email', required: true, maxlength: 150 },
+        ],
+        columns: [
+          { label: 'ID', value: (r) => r.id },
+          { label: 'Nombre', value: (r) => r.name },
+          { label: 'Correo', value: (r) => r.email },
+          { label: 'Actualizado', value: (r) => dateFmt.format(new Date(r.updated_at)) },
+        ],
+        describe: (r) => `${r.name} (${r.email})`,
+      },
+      products: {
+        title: 'Productos', singular: 'producto', path: 'products',
+        fields: [
+          { name: 'name', label: 'Nombre', type: 'text', required: true, maxlength: 120 },
+          { name: 'description', label: 'Descripción', type: 'textarea', maxlength: 500 },
+          { row: [
+            { name: 'price', label: 'Precio (MXN)', type: 'number', required: true, min: 0, step: '0.01' },
+            { name: 'stock', label: 'Existencias', type: 'number', required: true, min: 0, step: '1' },
+          ] },
+        ],
+        columns: [
+          { label: 'ID', value: (r) => r.id },
+          { label: 'Nombre', value: (r) => r.name },
+          { label: 'Descripción', value: (r) => r.description || '—' },
+          { label: 'Precio', value: (r) => money.format(r.price), num: true },
+          { label: 'Existencias', value: (r) => r.stock, num: true },
+        ],
+        describe: (r) => r.name,
+        toPayload: (d) => ({ ...d, price: Number(d.price), stock: Number(d.stock) }),
+      },
+      orders: {
+        title: 'Pedidos', singular: 'pedido', path: 'orders',
+        fields: [
+          { name: 'user_id', label: 'Usuario', type: 'select', required: true, options: () => cache.users.map((u) => [u.id, `${u.name} · ${u.email}`]) },
+          { name: 'product_id', label: 'Producto', type: 'select', required: true, options: () => cache.products.map((p) => [p.id, `${p.name} · ${money.format(p.price)}`]) },
+          { row: [
+            { name: 'quantity', label: 'Cantidad', type: 'number', required: true, min: 1, step: '1', default: 1 },
+            { name: 'status', label: 'Estado', type: 'select', required: true, options: () => Object.entries(STATUS_LABEL), default: 'pending' },
+          ] },
+        ],
+        columns: [
+          { label: 'ID', value: (r) => r.id },
+          { label: 'Usuario', value: (r) => userName(r.user_id) },
+          { label: 'Producto', value: (r) => productName(r.product_id) },
+          { label: 'Cant.', value: (r) => r.quantity, num: true },
+          { label: 'Total', value: (r) => money.format(r.total), num: true },
+          { label: 'Estado', html: (r) => `<span class="badge ${esc(r.status)}">${esc(STATUS_LABEL[r.status] ?? r.status)}</span>` },
+        ],
+        describe: (r) => `pedido #${r.id} de ${userName(r.user_id)}`,
+        toPayload: (d) => ({ user_id: Number(d.user_id), product_id: Number(d.product_id), quantity: Number(d.quantity), status: d.status }),
+      },
+    };
+
+    const $ = (sel) => document.querySelector(sel);
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const state = { module: 'users', rows: [], editing: null };
+
+    // ---------- API ----------
+    async function api(path, options = {}) {
+      const res = await fetch(`${API}/${path}`, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      });
+      if (res.status === 204) return null;
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = { error: text.slice(0, 200) }; }
+      if (!res.ok) {
+        const details = Array.isArray(data?.details) ? `: ${data.details.join('; ')}` : '';
+        throw new Error(`${data?.error ?? `HTTP ${res.status}`}${details}`);
+      }
+      return data;
+    }
+
+    // ---------- Mensajes ----------
+    function toast(message, type = 'ok') {
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      $('#toasts').appendChild(el);
+      setTimeout(() => el.remove(), type === 'error' ? 6000 : 3500);
+    }
+
+    function confirmDialog(title, text) {
+      return new Promise((resolve) => {
+        const dlg = $('#confirm');
+        $('#confirm-title').textContent = title;
+        $('#confirm-text').textContent = text;
+        const done = (ok) => { dlg.close(); resolve(ok); };
+        $('#confirm-yes').onclick = () => done(true);
+        $('#confirm-no').onclick = () => done(false);
+        dlg.oncancel = () => resolve(false);
+        dlg.showModal();
+      });
+    }
+
+    // ---------- Formulario ----------
+    function fieldHtml(f) {
+      const id = `f-${f.name}`;
+      const req = f.required ? 'required' : '';
+      let control;
+      if (f.type === 'textarea') {
+        control = `<textarea id="${id}" name="${f.name}" maxlength="${f.maxlength ?? ''}" ${req}></textarea>`;
+      } else if (f.type === 'select') {
+        const opts = f.options().map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+        const placeholder = f.default === undefined ? '<option value="">— Selecciona —</option>' : '';
+        control = `<select id="${id}" name="${f.name}" ${req}>${placeholder}${opts}</select>`;
+      } else {
+        const attrs = ['min', 'step', 'maxlength'].filter((a) => f[a] !== undefined).map((a) => `${a}="${f[a]}"`).join(' ');
+        control = `<input id="${id}" name="${f.name}" type="${f.type}" ${attrs} ${req}>`;
+      }
+      return `<div><label for="${id}">${esc(f.label)}</label>${control}</div>`;
+    }
+
+    function renderForm() {
+      const mod = MODULES[state.module];
+      $('#fields').innerHTML = mod.fields.map((f) => f.row ? `<div class="row2">${f.row.map(fieldHtml).join('')}</div>` : fieldHtml(f)).join('');
+      resetForm();
+    }
+
+    const flatFields = () => MODULES[state.module].fields.flatMap((f) => f.row ?? [f]);
+
+    function resetForm() {
+      const mod = MODULES[state.module];
+      state.editing = null;
+      $('#form').reset();
+      for (const f of flatFields()) if (f.default !== undefined) $(`#f-${f.name}`).value = f.default;
+      $('#form-title').textContent = `Nuevo ${mod.singular}`;
+      $('#form-sub').textContent = 'Completa los datos y guarda.';
+      $('#btn-save').textContent = 'Guardar';
+      $('#btn-cancel').classList.add('hidden');
+    }
+
+    function startEdit(row) {
+      const mod = MODULES[state.module];
+      state.editing = row.id;
+      for (const f of flatFields()) $(`#f-${f.name}`).value = row[f.name] ?? '';
+      $('#form-title').textContent = `Editar ${mod.singular} #${row.id}`;
+      $('#form-sub').textContent = 'Modifica los campos y guarda los cambios.';
+      $('#btn-save').textContent = 'Guardar cambios';
+      $('#btn-cancel').classList.remove('hidden');
+      $(`#f-${flatFields()[0].name}`).focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    $('#form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      if (!form.reportValidity()) return;
+      const mod = MODULES[state.module];
+      const data = Object.fromEntries(new FormData(form));
+      const payload = mod.toPayload ? mod.toPayload(data) : data;
+      const btn = $('#btn-save');
+      btn.disabled = true;
+      try {
+        if (state.editing) {
+          await api(`${mod.path}/${state.editing}`, { method: 'PUT', body: JSON.stringify(payload) });
+          toast(`${capital(mod.singular)} #${state.editing} actualizado`);
+        } else {
+          const created = await api(mod.path, { method: 'POST', body: JSON.stringify(payload) });
+          toast(`${capital(mod.singular)} #${created.id} creado`);
+        }
+        resetForm();
+        await loadRows();
+      } catch (err) {
+        toast(`No se pudo guardar: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    $('#btn-cancel').addEventListener('click', resetForm);
+
+    // ---------- Tabla ----------
+    function renderTable() {
+      const mod = MODULES[state.module];
+      const q = $('#search').value.trim().toLowerCase();
+      const rows = q ? state.rows.filter((r) => mod.columns.some((c) => String(c.value ? c.value(r) : r.status).toLowerCase().includes(q))) : state.rows;
+      $('#thead').innerHTML = `<tr>${mod.columns.map((c) => `<th${c.num ? ' style="text-align:right"' : ''}>${c.label}</th>`).join('')}<th></th></tr>`;
+      $('#count').textContent = `${state.rows.length} registro(s)${q ? ` · ${rows.length} coinciden` : ''}`;
+      if (rows.length === 0) {
+        $('#tbody').innerHTML = `<tr><td class="empty" colspan="${mod.columns.length + 1}">${state.rows.length ? 'Sin coincidencias' : `Aún no hay ${mod.title.toLowerCase()}. Crea el primero con el formulario.`}</td></tr>`;
+        return;
+      }
+      $('#tbody').innerHTML = rows.map((r) => `<tr>${mod.columns.map((c) => `<td${c.num ? ' class="num"' : ''}>${c.html ? c.html(r) : esc(c.value(r))}</td>`).join('')}
+        <td class="row-actions"><button class="btn btn-light btn-sm" data-edit="${r.id}">Editar</button><button class="btn btn-danger btn-sm" data-delete="${r.id}">Eliminar</button></td></tr>`).join('');
+    }
+
+    $('#tbody').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const mod = MODULES[state.module];
+      const id = Number(btn.dataset.edit ?? btn.dataset.delete);
+      const row = state.rows.find((r) => r.id === id);
+      if (!row) return;
+      if (btn.dataset.edit) return startEdit(row);
+      const ok = await confirmDialog(`¿Eliminar ${mod.singular}?`, `Se eliminará ${mod.describe(row)}. Esta acción no se puede deshacer.`);
+      if (!ok) return;
+      try {
+        await api(`${mod.path}/${id}`, { method: 'DELETE' });
+        toast(`${capital(mod.singular)} #${id} eliminado`);
+        if (state.editing === id) resetForm();
+        await loadRows();
+      } catch (err) {
+        toast(`No se pudo eliminar: ${err.message}`, 'error');
+      }
+    });
+
+    $('#search').addEventListener('input', renderTable);
+    $('#btn-reload').addEventListener('click', () => loadRows().then(() => toast('Datos actualizados')));
+
+    // ---------- Carga de datos ----------
+    async function loadRows() {
+      const mod = MODULES[state.module];
+      try {
+        if (state.module === 'orders') {
+          // Los pedidos necesitan las listas de usuarios y productos para los selectores y los nombres.
+          const [users, products, orders] = await Promise.all([api('users'), api('products'), api('orders')]);
+          cache.users = users; cache.products = products; state.rows = orders;
+          if (!state.editing) renderForm();
+        } else {
+          state.rows = await api(mod.path);
+          cache[state.module] = state.rows;
+        }
+      } catch (err) {
+        state.rows = [];
+        toast(`No se pudo consultar ${mod.title.toLowerCase()}: ${err.message}`, 'error');
+      }
+      renderTable();
+    }
+
+    // ---------- Menú ----------
+    async function switchModule(name) {
+      state.module = name;
+      document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('active', b.dataset.module === name));
+      $('#list-title').textContent = MODULES[name].title;
+      $('#search').value = '';
+      renderForm();
+      await loadRows();
+    }
+    $('#menu').addEventListener('click', (e) => { const b = e.target.closest('button[data-module]'); if (b) switchModule(b.dataset.module); });
+
+    // ---------- Salud de los microservicios ----------
+    async function refreshHealth() {
+      let services;
+      try {
+        const res = await fetch(`${API}/health`);
+        services = (await res.json()).services;
+      } catch {
+        services = { 'api-gateway': 'down', users: 'down', products: 'down', orders: 'down' };
+      }
+      $('#health').innerHTML = Object.entries(services).map(([n, s]) => `<span class="pill ${s === 'up' ? 'up' : 'down'}">${esc(n)}</span>`).join('');
+    }
+
+    const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+    switchModule('users');
+    refreshHealth();
+    setInterval(refreshHealth, 10000);
+  </script>
+</body>
+</html>

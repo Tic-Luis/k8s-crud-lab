@@ -1,0 +1,30 @@
+# Lista de todo lo que forma la aplicacion. Permite aplicar el laboratorio con un solo comando:
+#   kubectl apply -f secret.yaml      (primero, a mano: el Secret no se guarda en Git)
+#   kubectl apply -k .                (todo lo demas)
+# Argo CD tambien usara este archivo para saber que desplegar.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  # Almacenamiento y base de datos
+  - storage/storageclass.yaml
+  - storage/persistentvolume.yaml
+  - storage/persistentvolumeclaim.yaml
+  - database/postgres-init-configmap.yaml
+  - database/postgres-service.yaml
+  - database/postgres-deployment.yaml
+  # Services (nombres DNS estables)
+  - services/users-service-service.yaml
+  - services/products-service-service.yaml
+  - services/orders-service-service.yaml
+  - services/api-gateway-service.yaml
+  - services/frontend-service.yaml
+  # Deployments de los 5 microservicios
+  - deployments/users-service-deployment.yaml
+  - deployments/products-service-deployment.yaml
+  - deployments/orders-service-deployment.yaml
+  - deployments/api-gateway-deployment.yaml
+  - deployments/frontend-deployment.yaml
+  # Ingress: se activa cuando el clúster tenga un controlador (Traefik)
+  # - ingress/frontend-ingress.yaml

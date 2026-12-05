@@ -1,0 +1,18 @@
+# PersistentVolumeClaim: la "solicitud" de almacenamiento que hace PostgreSQL.
+# Kubernetes la enlaza a un PV compatible (misma StorageClass, tamano y modo de acceso): postgres-pv.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+  namespace: crud-lab
+  labels:
+    app.kubernetes.io/part-of: crud-lab
+    app.kubernetes.io/component: database
+spec:
+  storageClassName: local-storage
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  volumeName: postgres-pv                    # enlace explicito al PV del laboratorio

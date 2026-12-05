@@ -1,0 +1,12 @@
+# Namespace del laboratorio: agrupa y aisla todos los recursos del CRUD.
+# Pod Security "restricted": Kubernetes rechaza Pods que corran como root, escalen privilegios
+# o no limiten sus capacidades. Todos los componentes del laboratorio cumplen esa politica.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: crud-lab
+  labels:
+    app.kubernetes.io/part-of: crud-lab
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted

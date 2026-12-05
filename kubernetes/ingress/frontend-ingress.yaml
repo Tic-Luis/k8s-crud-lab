@@ -1,0 +1,25 @@
+# Ingress: acceso por nombre (http://crud.lab.local) en lugar de IP:puerto.
+# Requiere un controlador Ingress; este laboratorio usa Traefik (ingressClassName: traefik).
+# Sin controlador, Kubernetes acepta el objeto pero nadie lo atiende (ADDRESS queda vacio).
+# En Windows agrega a C:\Windows\System32\drivers\etc\hosts:   192.168.56.11  crud.lab.local
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: frontend
+  namespace: crud-lab
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/part-of: crud-lab
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: crud.lab.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend           # el frontend ya reenvia /api/ al gateway
+                port:
+                  name: http
