@@ -74,7 +74,7 @@ k8s-crud-lab/
 | 3 | Base de datos y tablas — PostgreSQL 18.7 en worker1, PV/PVC Bound, usuario crud_app | ✅ |
 | 4 | Dockerfiles e imágenes — 5 imágenes `1.0.0` cargadas en containerd de los 3 nodos | ✅ |
 | 5 | Manifiestos Kubernetes — validados con dry-run del servidor y Pod Security restricted | ✅ |
-| 6 | Despliegue | pendiente |
+| 6 | Despliegue con Argo CD (GitOps) — Synced/Healthy, 21/21 por NodePort 30080 | ✅ |
 | 7 | Pruebas del CRUD en navegador | pendiente |
 | 8 | Persistencia y recuperación ante fallos | pendiente |
 
