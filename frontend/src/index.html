@@ -7,27 +7,60 @@
   <style>
     :root {
       --bg: #f4f6fa; --surface: #ffffff; --border: #e2e6ee; --text: #1c2333; --muted: #667085;
-      --primary: #2f6fed; --primary-dark: #2257c4; --danger: #d92d20; --ok: #12b76a; --warn: #f79009;
+      --primary: #2f6fed; --primary-dark: #2257c4; --primary-soft: #eef4ff;
+      --danger: #d92d20; --ok: #12b76a; --warn: #f79009;
+      --side: #101828; --side-hover: #1d2939; --side-text: #d0d5dd;
       --radius: 10px; --shadow: 0 1px 3px rgba(16, 24, 40, .08), 0 1px 2px rgba(16, 24, 40, .04);
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-    header { background: #101828; color: #fff; padding: 0 24px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; min-height: 60px; }
-    header h1 { font-size: 18px; margin: 0; font-weight: 600; white-space: nowrap; }
-    header h1 span { color: #84adff; }
-    nav { display: flex; gap: 4px; flex: 1; }
-    nav button { background: transparent; border: 0; color: #d0d5dd; padding: 8px 14px; border-radius: 8px; font-size: 14px; cursor: pointer; }
-    nav button:hover { background: #1d2939; color: #fff; }
+    .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+
+    /* ---------- Menu lateral ---------- */
+    aside { background: var(--side); color: #fff; display: flex; flex-direction: column; padding: 18px 12px; position: sticky; top: 0; height: 100vh; }
+    .brand { padding: 4px 10px 18px; border-bottom: 1px solid #1d2939; margin-bottom: 12px; }
+    .brand strong { display: block; font-size: 17px; }
+    .brand span { color: #84adff; font-size: 12px; }
+    nav { display: flex; flex-direction: column; gap: 2px; }
+    nav button { display: flex; align-items: center; gap: 10px; width: 100%; background: transparent; border: 0; color: var(--side-text); padding: 10px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; text-align: left; }
+    nav button:hover { background: var(--side-hover); color: #fff; }
     nav button.active { background: var(--primary); color: #fff; }
-    .health { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; }
-    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: #1d2939; color: #d0d5dd; }
-    .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-    .pill.up::before { background: var(--ok); }
-    .pill.down::before { background: var(--danger); }
-    main { max-width: 1180px; margin: 24px auto; padding: 0 16px; display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+    nav .icon { width: 20px; text-align: center; font-size: 15px; }
+    nav .badge-count { margin-left: auto; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+    nav .badge-count:empty { display: none; }
+    .side-health { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid #1d2939; }
+    .side-health h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #98a2b3; font-weight: 600; }
+    .side-health ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 12px; color: var(--side-text); }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); margin-right: 7px; }
+    .dot.up { background: var(--ok); } .dot.down { background: var(--danger); }
+
+    /* ---------- Contenido ---------- */
+    .content { padding: 24px 28px 40px; min-width: 0; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    .topbar h1 { margin: 0; font-size: 22px; }
+    .topbar p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+    .view { display: none; } .view.active { display: block; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
     .card h2 { margin: 0 0 4px; font-size: 16px; }
     .card p.sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+
+    /* Panel */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat { cursor: pointer; transition: border-color .15s; }
+    .stat:hover { border-color: #b2ccff; }
+    .stat .label { color: var(--muted); font-size: 13px; }
+    .stat .value { font-size: 26px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .stat .hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .svc-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .svc-list li { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+    .svc-list .state { font-size: 12px; font-weight: 600; }
+    .svc-list .state.up { color: #027a48; } .svc-list .state.down { color: var(--danger); }
+
+    /* CRUD */
+    .crud { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
+    /* min-width: 0 evita que una tabla ancha estire la columna del grid y desborde la pagina */
+    .crud > *, .grid2 > *, .stats > * { min-width: 0; }
     label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 5px; }
     input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 14px; background: #fff; }
     input:focus, select:focus, textarea:focus { outline: 2px solid #b2ccff; border-color: var(--primary); }
@@ -59,7 +92,28 @@
     .badge.paid { background: #eff8ff; color: #175cd3; }
     .badge.shipped { background: #ecfdf3; color: #027a48; }
     .badge.cancelled { background: #f2f4f7; color: #475467; }
+    .badge.created { background: #ecfdf3; color: #027a48; }
+    .badge.updated { background: #eff8ff; color: #175cd3; }
+    .badge.deleted { background: #fef3f2; color: #b42318; }
     .count { color: var(--muted); font-size: 13px; }
+
+    /* Notificaciones */
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; color: var(--text); }
+    .chip.active { background: var(--primary-soft); border-color: #b2ccff; color: var(--primary-dark); font-weight: 600; }
+    .notif-list { list-style: none; margin: 0; padding: 0; }
+    .notif { display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 12px 10px; border-bottom: 1px solid #f0f2f5; }
+    .notif:last-child { border-bottom: 0; }
+    .notif.unread { background: #f8faff; }
+    .notif.unread .msg { font-weight: 600; }
+    .notif .ico { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #f2f4f7; font-size: 16px; }
+    .notif .msg { font-size: 14px; }
+    .notif .meta { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .notif .meta code { font-size: 11px; background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+    .notif .row-actions { display: flex; gap: 6px; }
+    .notif.compact { grid-template-columns: 30px 1fr; padding: 9px 4px; }
+    .notif.compact .ico { width: 30px; height: 30px; font-size: 14px; }
+
     #toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
     .toast { min-width: 260px; max-width: 380px; padding: 12px 14px; border-radius: 8px; color: #fff; font-size: 14px; box-shadow: 0 8px 24px rgba(16, 24, 40, .18); animation: in .2s ease-out; }
     .toast.ok { background: #027a48; } .toast.error { background: #b42318; }
@@ -69,64 +123,123 @@
     dialog h3 { margin: 0 0 8px; font-size: 17px; }
     dialog p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
     dialog .actions { justify-content: flex-end; margin: 0; }
-    .hidden { display: none; }
-    @media (max-width: 860px) {
-      main { grid-template-columns: 1fr; }
-      header { padding: 10px 16px; }
-      nav { order: 3; flex-basis: 100%; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1100px) { .crud, .grid2 { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      aside { position: static; height: auto; padding: 12px; }
+      .brand { border: 0; padding-bottom: 8px; margin: 0; }
+      nav { flex-direction: row; overflow-x: auto; }
+      nav button { width: auto; white-space: nowrap; }
+      .side-health { display: none; }
+      .content { padding: 16px; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>CRUD Lab <span>· Kubernetes</span></h1>
-    <nav id="menu" aria-label="Menú principal">
-      <button data-module="users" class="active">Usuarios</button>
-      <button data-module="products">Productos</button>
-      <button data-module="orders">Pedidos</button>
-    </nav>
-    <div class="health" id="health" title="Estado de los microservicios (GET /api/health)"></div>
-  </header>
+  <div class="layout">
+    <aside>
+      <div class="brand"><strong>CRUD Lab</strong><span>Kubernetes · k8s-oaxaca</span></div>
+      <nav id="menu" aria-label="Menú principal">
+        <button data-view="dashboard"><span class="icon">▦</span>Panel</button>
+        <button data-view="users"><span class="icon">👤</span>Usuarios</button>
+        <button data-view="products"><span class="icon">📦</span>Productos</button>
+        <button data-view="orders"><span class="icon">🧾</span>Pedidos</button>
+        <button data-view="notifications"><span class="icon">🔔</span>Notificaciones<span class="badge-count" id="unread-badge"></span></button>
+      </nav>
+      <div class="side-health" title="GET /api/health cada 10 segundos">
+        <h4>Microservicios</h4>
+        <ul id="side-health"></ul>
+      </div>
+    </aside>
 
-  <main>
-    <section class="card">
-      <h2 id="form-title">Nuevo usuario</h2>
-      <p class="sub" id="form-sub">Completa los datos y guarda.</p>
-      <form id="form" novalidate>
-        <div id="fields"></div>
-        <div class="actions">
-          <button type="submit" class="btn btn-primary" id="btn-save">Guardar</button>
-          <button type="button" class="btn btn-light hidden" id="btn-cancel">Cancelar edición</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="card">
-      <div class="toolbar">
+    <main class="content">
+      <div class="topbar">
         <div>
-          <h2 id="list-title">Usuarios</h2>
-          <span class="count" id="count"></span>
+          <h1 id="view-title">Panel</h1>
+          <p id="view-sub">Resumen del sistema</p>
         </div>
-        <div style="display:flex; gap:8px; flex:1; justify-content:flex-end">
-          <input type="search" id="search" placeholder="Buscar…" aria-label="Buscar">
-          <button class="btn btn-light" id="btn-reload" title="Volver a consultar">↻</button>
+        <button class="btn btn-light" id="btn-reload" title="Volver a consultar">↻ Actualizar</button>
+      </div>
+
+      <!-- Panel -->
+      <section class="view" id="view-dashboard">
+        <div class="stats">
+          <div class="card stat" data-go="users"><div class="label">Usuarios</div><div class="value" id="st-users">—</div><div class="hint">registrados</div></div>
+          <div class="card stat" data-go="products"><div class="label">Productos</div><div class="value" id="st-products">—</div><div class="hint" id="st-stock">—</div></div>
+          <div class="card stat" data-go="orders"><div class="label">Pedidos</div><div class="value" id="st-orders">—</div><div class="hint" id="st-pending">—</div></div>
+          <div class="card stat" data-go="orders"><div class="label">Ventas</div><div class="value" id="st-sales">—</div><div class="hint">sin cancelados</div></div>
+          <div class="card stat" data-go="notifications"><div class="label">Notificaciones</div><div class="value" id="st-unread">—</div><div class="hint" id="st-total">—</div></div>
         </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead id="thead"></thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+        <div class="grid2">
+          <div class="card">
+            <div class="toolbar" style="margin-bottom:4px">
+              <h2>Actividad reciente</h2>
+              <button class="btn btn-light btn-sm" data-go="notifications">Ver todas</button>
+            </div>
+            <ul class="notif-list" id="recent"></ul>
+          </div>
+          <div class="card">
+            <h2>Estado de los microservicios</h2>
+            <p class="sub">Consulta <code>/health/ready</code> de cada uno a través del api-gateway.</p>
+            <ul class="svc-list" id="svc-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modulos CRUD (usuarios, productos, pedidos): mismo diseño, distinta configuracion -->
+      <section class="view" id="view-crud">
+        <div class="crud">
+          <div class="card">
+            <h2 id="form-title">Nuevo usuario</h2>
+            <p class="sub" id="form-sub">Completa los datos y guarda.</p>
+            <form id="form" novalidate>
+              <div id="fields"></div>
+              <div class="actions">
+                <button type="submit" class="btn btn-primary" id="btn-save">Guardar</button>
+                <button type="button" class="btn btn-light hidden" id="btn-cancel">Cancelar edición</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="toolbar">
+              <div><h2 id="list-title">Usuarios</h2><span class="count" id="count"></span></div>
+              <input type="search" id="search" placeholder="Buscar…" aria-label="Buscar">
+            </div>
+            <div class="table-wrap">
+              <table><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Notificaciones -->
+      <section class="view" id="view-notifications">
+        <div class="card">
+          <div class="toolbar">
+            <div class="chips" id="notif-filters">
+              <button class="chip active" data-filter="all">Todas</button>
+              <button class="chip" data-filter="unread">No leídas</button>
+              <button class="chip" data-filter="user">Usuarios</button>
+              <button class="chip" data-filter="product">Productos</button>
+              <button class="chip" data-filter="order">Pedidos</button>
+            </div>
+            <button class="btn btn-light btn-sm" id="btn-read-all">✓ Marcar todas como leídas</button>
+          </div>
+          <span class="count" id="notif-count"></span>
+          <ul class="notif-list" id="notif-list"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <dialog id="confirm">
     <h3 id="confirm-title">¿Eliminar registro?</h3>
     <p id="confirm-text">Esta acción no se puede deshacer.</p>
     <div class="actions">
-      <button class="btn btn-light" value="cancel" id="confirm-no">Cancelar</button>
-      <button class="btn btn-danger" value="ok" id="confirm-yes">Eliminar</button>
+      <button class="btn btn-light" id="confirm-no">Cancelar</button>
+      <button class="btn btn-danger" id="confirm-yes">Eliminar</button>
     </div>
   </dialog>
 
@@ -137,8 +250,27 @@
     // Todas las operaciones van a /api/* -> nginx -> api-gateway -> microservicio -> PostgreSQL.
     const API = '/api';
     const STATUS_LABEL = { pending: 'Pendiente', paid: 'Pagado', shipped: 'Enviado', cancelled: 'Cancelado' };
+    const ACTION_LABEL = { created: 'Creado', updated: 'Actualizado', deleted: 'Eliminado' };
+    const ENTITY_ICON = { user: '👤', product: '📦', order: '🧾' };
+    const SERVICE_LABEL = { 'api-gateway': 'api-gateway', users: 'users-service', products: 'products-service', orders: 'orders-service', notifications: 'notifications-service' };
     const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
     const dateFmt = new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+    const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+
+    const $ = (sel) => document.querySelector(sel);
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+    function timeAgo(iso) {
+      const sec = Math.round((new Date(iso) - Date.now()) / 1000);
+      const steps = [[60, 'second'], [60, 'minute'], [24, 'hour'], [7, 'day']];
+      let value = sec;
+      for (const [size, unit] of steps) {
+        if (Math.abs(value) < size) return rtf.format(value, unit);
+        value = Math.round(value / size);
+      }
+      return dateFmt.format(new Date(iso));
+    }
 
     // Cache de usuarios y productos: la tabla de pedidos muestra nombres en vez de ids.
     const cache = { users: [], products: [] };
@@ -147,7 +279,7 @@
 
     const MODULES = {
       users: {
-        title: 'Usuarios', singular: 'usuario', path: 'users',
+        title: 'Usuarios', sub: 'Alta, edición y baja de usuarios (users-service)', singular: 'usuario', path: 'users',
         fields: [
           { name: 'name', label: 'Nombre', type: 'text', required: true, maxlength: 100 },
           { name: 'email', label: 'Correo electrónico', type: 'email', required: true, maxlength: 150 },
@@ -161,7 +293,7 @@
         describe: (r) => `${r.name} (${r.email})`,
       },
       products: {
-        title: 'Productos', singular: 'producto', path: 'products',
+        title: 'Productos', sub: 'Catálogo con precio y existencias (products-service)', singular: 'producto', path: 'products',
         fields: [
           { name: 'name', label: 'Nombre', type: 'text', required: true, maxlength: 120 },
           { name: 'description', label: 'Descripción', type: 'textarea', maxlength: 500 },
@@ -181,7 +313,7 @@
         toPayload: (d) => ({ ...d, price: Number(d.price), stock: Number(d.stock) }),
       },
       orders: {
-        title: 'Pedidos', singular: 'pedido', path: 'orders',
+        title: 'Pedidos', sub: 'Pedidos validados contra usuarios y productos (orders-service)', singular: 'pedido', path: 'orders',
         fields: [
           { name: 'user_id', label: 'Usuario', type: 'select', required: true, options: () => cache.users.map((u) => [u.id, `${u.name} · ${u.email}`]) },
           { name: 'product_id', label: 'Producto', type: 'select', required: true, options: () => cache.products.map((p) => [p.id, `${p.name} · ${money.format(p.price)}`]) },
@@ -196,16 +328,19 @@
           { label: 'Producto', value: (r) => productName(r.product_id) },
           { label: 'Cant.', value: (r) => r.quantity, num: true },
           { label: 'Total', value: (r) => money.format(r.total), num: true },
-          { label: 'Estado', html: (r) => `<span class="badge ${esc(r.status)}">${esc(STATUS_LABEL[r.status] ?? r.status)}</span>` },
+          { label: 'Estado', value: (r) => STATUS_LABEL[r.status] ?? r.status, html: (r) => `<span class="badge ${esc(r.status)}">${esc(STATUS_LABEL[r.status] ?? r.status)}</span>` },
         ],
-        describe: (r) => `pedido #${r.id} de ${userName(r.user_id)}`,
+        describe: (r) => `el pedido #${r.id} de ${userName(r.user_id)}`,
         toPayload: (d) => ({ user_id: Number(d.user_id), product_id: Number(d.product_id), quantity: Number(d.quantity), status: d.status }),
       },
     };
 
-    const $ = (sel) => document.querySelector(sel);
-    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const state = { module: 'users', rows: [], editing: null };
+    const VIEWS = {
+      dashboard: { title: 'Panel', sub: 'Resumen del sistema' },
+      notifications: { title: 'Notificaciones', sub: 'Avisos de cada alta, edición y baja (notifications-service)' },
+    };
+
+    const state = { view: 'dashboard', rows: [], editing: null, notifFilter: 'all' };
 
     // ---------- API ----------
     async function api(path, options = {}) {
@@ -246,7 +381,7 @@
       });
     }
 
-    // ---------- Formulario ----------
+    // ---------- Formulario CRUD ----------
     function fieldHtml(f) {
       const id = `f-${f.name}`;
       const req = f.required ? 'required' : '';
@@ -264,30 +399,28 @@
       return `<div><label for="${id}">${esc(f.label)}</label>${control}</div>`;
     }
 
+    const mod = () => MODULES[state.view];
+    const flatFields = () => mod().fields.flatMap((f) => f.row ?? [f]);
+
     function renderForm() {
-      const mod = MODULES[state.module];
-      $('#fields').innerHTML = mod.fields.map((f) => f.row ? `<div class="row2">${f.row.map(fieldHtml).join('')}</div>` : fieldHtml(f)).join('');
+      $('#fields').innerHTML = mod().fields.map((f) => f.row ? `<div class="row2">${f.row.map(fieldHtml).join('')}</div>` : fieldHtml(f)).join('');
       resetForm();
     }
 
-    const flatFields = () => MODULES[state.module].fields.flatMap((f) => f.row ?? [f]);
-
     function resetForm() {
-      const mod = MODULES[state.module];
       state.editing = null;
       $('#form').reset();
       for (const f of flatFields()) if (f.default !== undefined) $(`#f-${f.name}`).value = f.default;
-      $('#form-title').textContent = `Nuevo ${mod.singular}`;
+      $('#form-title').textContent = `Nuevo ${mod().singular}`;
       $('#form-sub').textContent = 'Completa los datos y guarda.';
       $('#btn-save').textContent = 'Guardar';
       $('#btn-cancel').classList.add('hidden');
     }
 
     function startEdit(row) {
-      const mod = MODULES[state.module];
       state.editing = row.id;
       for (const f of flatFields()) $(`#f-${f.name}`).value = row[f.name] ?? '';
-      $('#form-title').textContent = `Editar ${mod.singular} #${row.id}`;
+      $('#form-title').textContent = `Editar ${mod().singular} #${row.id}`;
       $('#form-sub').textContent = 'Modifica los campos y guarda los cambios.';
       $('#btn-save').textContent = 'Guardar cambios';
       $('#btn-cancel').classList.remove('hidden');
@@ -299,21 +432,22 @@
       e.preventDefault();
       const form = e.target;
       if (!form.reportValidity()) return;
-      const mod = MODULES[state.module];
+      const m = mod();
       const data = Object.fromEntries(new FormData(form));
-      const payload = mod.toPayload ? mod.toPayload(data) : data;
+      const payload = m.toPayload ? m.toPayload(data) : data;
       const btn = $('#btn-save');
       btn.disabled = true;
       try {
         if (state.editing) {
-          await api(`${mod.path}/${state.editing}`, { method: 'PUT', body: JSON.stringify(payload) });
-          toast(`${capital(mod.singular)} #${state.editing} actualizado`);
+          await api(`${m.path}/${state.editing}`, { method: 'PUT', body: JSON.stringify(payload) });
+          toast(`${capital(m.singular)} #${state.editing} actualizado`);
         } else {
-          const created = await api(mod.path, { method: 'POST', body: JSON.stringify(payload) });
-          toast(`${capital(mod.singular)} #${created.id} creado`);
+          const created = await api(m.path, { method: 'POST', body: JSON.stringify(payload) });
+          toast(`${capital(m.singular)} #${created.id} creado`);
         }
         resetForm();
         await loadRows();
+        refreshUnreadSoon();
       } catch (err) {
         toast(`No se pudo guardar: ${err.message}`, 'error');
       } finally {
@@ -322,74 +456,157 @@
     });
     $('#btn-cancel').addEventListener('click', resetForm);
 
-    // ---------- Tabla ----------
+    // ---------- Tabla CRUD ----------
     function renderTable() {
-      const mod = MODULES[state.module];
+      const m = mod();
       const q = $('#search').value.trim().toLowerCase();
-      const rows = q ? state.rows.filter((r) => mod.columns.some((c) => String(c.value ? c.value(r) : r.status).toLowerCase().includes(q))) : state.rows;
-      $('#thead').innerHTML = `<tr>${mod.columns.map((c) => `<th${c.num ? ' style="text-align:right"' : ''}>${c.label}</th>`).join('')}<th></th></tr>`;
+      const rows = q ? state.rows.filter((r) => m.columns.some((c) => String(c.value(r)).toLowerCase().includes(q))) : state.rows;
+      $('#thead').innerHTML = `<tr>${m.columns.map((c) => `<th${c.num ? ' style="text-align:right"' : ''}>${c.label}</th>`).join('')}<th></th></tr>`;
       $('#count').textContent = `${state.rows.length} registro(s)${q ? ` · ${rows.length} coinciden` : ''}`;
       if (rows.length === 0) {
-        $('#tbody').innerHTML = `<tr><td class="empty" colspan="${mod.columns.length + 1}">${state.rows.length ? 'Sin coincidencias' : `Aún no hay ${mod.title.toLowerCase()}. Crea el primero con el formulario.`}</td></tr>`;
+        $('#tbody').innerHTML = `<tr><td class="empty" colspan="${m.columns.length + 1}">${state.rows.length ? 'Sin coincidencias' : `Aún no hay ${m.title.toLowerCase()}. Crea el primero con el formulario.`}</td></tr>`;
         return;
       }
-      $('#tbody').innerHTML = rows.map((r) => `<tr>${mod.columns.map((c) => `<td${c.num ? ' class="num"' : ''}>${c.html ? c.html(r) : esc(c.value(r))}</td>`).join('')}
+      $('#tbody').innerHTML = rows.map((r) => `<tr>${m.columns.map((c) => `<td${c.num ? ' class="num"' : ''}>${c.html ? c.html(r) : esc(c.value(r))}</td>`).join('')}
         <td class="row-actions"><button class="btn btn-light btn-sm" data-edit="${r.id}">Editar</button><button class="btn btn-danger btn-sm" data-delete="${r.id}">Eliminar</button></td></tr>`).join('');
     }
 
     $('#tbody').addEventListener('click', async (e) => {
       const btn = e.target.closest('button');
       if (!btn) return;
-      const mod = MODULES[state.module];
+      const m = mod();
       const id = Number(btn.dataset.edit ?? btn.dataset.delete);
       const row = state.rows.find((r) => r.id === id);
       if (!row) return;
       if (btn.dataset.edit) return startEdit(row);
-      const ok = await confirmDialog(`¿Eliminar ${mod.singular}?`, `Se eliminará ${mod.describe(row)}. Esta acción no se puede deshacer.`);
+      const ok = await confirmDialog(`¿Eliminar ${m.singular}?`, `Se eliminará ${m.describe(row)}. Esta acción no se puede deshacer.`);
       if (!ok) return;
       try {
-        await api(`${mod.path}/${id}`, { method: 'DELETE' });
-        toast(`${capital(mod.singular)} #${id} eliminado`);
+        await api(`${m.path}/${id}`, { method: 'DELETE' });
+        toast(`${capital(m.singular)} #${id} eliminado`);
         if (state.editing === id) resetForm();
         await loadRows();
+        refreshUnreadSoon();
       } catch (err) {
         toast(`No se pudo eliminar: ${err.message}`, 'error');
       }
     });
-
     $('#search').addEventListener('input', renderTable);
-    $('#btn-reload').addEventListener('click', () => loadRows().then(() => toast('Datos actualizados')));
 
-    // ---------- Carga de datos ----------
     async function loadRows() {
-      const mod = MODULES[state.module];
+      const m = mod();
       try {
-        if (state.module === 'orders') {
+        if (state.view === 'orders') {
           // Los pedidos necesitan las listas de usuarios y productos para los selectores y los nombres.
           const [users, products, orders] = await Promise.all([api('users'), api('products'), api('orders')]);
           cache.users = users; cache.products = products; state.rows = orders;
           if (!state.editing) renderForm();
         } else {
-          state.rows = await api(mod.path);
-          cache[state.module] = state.rows;
+          state.rows = await api(m.path);
+          cache[state.view] = state.rows;
         }
       } catch (err) {
         state.rows = [];
-        toast(`No se pudo consultar ${mod.title.toLowerCase()}: ${err.message}`, 'error');
+        toast(`No se pudo consultar ${m.title.toLowerCase()}: ${err.message}`, 'error');
       }
       renderTable();
     }
 
-    // ---------- Menú ----------
-    async function switchModule(name) {
-      state.module = name;
-      document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('active', b.dataset.module === name));
-      $('#list-title').textContent = MODULES[name].title;
-      $('#search').value = '';
-      renderForm();
-      await loadRows();
+    // ---------- Notificaciones ----------
+    function notifHtml(n, compact = false) {
+      const meta = compact
+        ? `<span>${esc(timeAgo(n.created_at))}</span>`
+        : `<span class="badge ${esc(n.action)}">${esc(ACTION_LABEL[n.action] ?? n.action)}</span>
+           <span>${esc(n.source)}</span><span>·</span><span title="${esc(dateFmt.format(new Date(n.created_at)))}">${esc(timeAgo(n.created_at))}</span>
+           ${n.request_id ? `<code title="X-Request-Id: búscalo con kubectl logs">${esc(n.request_id.slice(0, 8))}</code>` : ''}`;
+      const actions = compact ? '' : `<div class="row-actions">
+          <button class="btn btn-light btn-sm" data-read="${n.id}" data-value="${!n.is_read}">${n.is_read ? 'Marcar no leída' : 'Marcar leída'}</button>
+          <button class="btn btn-danger btn-sm" data-delete="${n.id}" title="Eliminar notificación">✕</button></div>`;
+      return `<li class="notif ${n.is_read ? '' : 'unread'} ${compact ? 'compact' : ''}">
+        <div class="ico">${ENTITY_ICON[n.entity] ?? '•'}</div>
+        <div><div class="msg">${esc(n.message)}</div><div class="meta">${meta}</div></div>${actions}</li>`;
     }
-    $('#menu').addEventListener('click', (e) => { const b = e.target.closest('button[data-module]'); if (b) switchModule(b.dataset.module); });
+
+    async function loadNotifications() {
+      const f = state.notifFilter;
+      const query = f === 'all' ? '' : f === 'unread' ? '?unread=true' : `?entity=${f}`;
+      try {
+        const list = await api(`notifications${query}`);
+        $('#notif-count').textContent = `${list.length} notificación(es)${list.length === 100 ? ' (las 100 más recientes)' : ''}`;
+        $('#notif-list').innerHTML = list.length ? list.map((n) => notifHtml(n)).join('')
+          : '<li class="empty">No hay notificaciones con este filtro. Crea, edita o elimina un registro para generar una.</li>';
+      } catch (err) {
+        $('#notif-list').innerHTML = `<li class="empty">No se pudo consultar notifications-service: ${esc(err.message)}</li>`;
+      }
+      refreshUnread();
+    }
+
+    $('#notif-filters').addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      state.notifFilter = chip.dataset.filter;
+      document.querySelectorAll('#notif-filters .chip').forEach((c) => c.classList.toggle('active', c === chip));
+      loadNotifications();
+    });
+
+    $('#notif-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      try {
+        if (btn.dataset.read) {
+          await api(`notifications/${btn.dataset.read}`, { method: 'PUT', body: JSON.stringify({ is_read: btn.dataset.value === 'true' }) });
+        } else if (btn.dataset.delete) {
+          await api(`notifications/${btn.dataset.delete}`, { method: 'DELETE' });
+          toast(`Notificación #${btn.dataset.delete} eliminada`);
+        }
+        await loadNotifications();
+      } catch (err) {
+        toast(`No se pudo actualizar: ${err.message}`, 'error');
+      }
+    });
+
+    $('#btn-read-all').addEventListener('click', async () => {
+      try {
+        const { updated } = await api('notifications/read-all', { method: 'PUT' });
+        toast(updated ? `${updated} notificación(es) marcadas como leídas` : 'No había notificaciones pendientes');
+        await loadNotifications();
+      } catch (err) {
+        toast(`No se pudo actualizar: ${err.message}`, 'error');
+      }
+    });
+
+    // Contador de no leidas del menu lateral
+    async function refreshUnread() {
+      try {
+        const { unread, total } = await api('notifications/summary');
+        $('#unread-badge').textContent = unread > 0 ? (unread > 99 ? '99+' : unread) : '';
+        return { unread, total };
+      } catch {
+        $('#unread-badge').textContent = '';
+        return null;
+      }
+    }
+    // La notificacion se registra justo despues de responder el CRUD: se consulta un instante despues.
+    const refreshUnreadSoon = () => setTimeout(refreshUnread, 500);
+
+    // ---------- Panel ----------
+    async function loadDashboard() {
+      const results = await Promise.allSettled([api('users'), api('products'), api('orders'), refreshUnread(), api('notifications?limit=6')]);
+      const [users, products, orders, summary, recent] = results.map((r) => (r.status === 'fulfilled' ? r.value : null));
+      $('#st-users').textContent = users ? users.length : '—';
+      $('#st-products').textContent = products ? products.length : '—';
+      $('#st-stock').textContent = products ? `${products.reduce((s, p) => s + p.stock, 0)} unidades en existencia` : 'no disponible';
+      $('#st-orders').textContent = orders ? orders.length : '—';
+      $('#st-pending').textContent = orders ? `${orders.filter((o) => o.status === 'pending').length} pendiente(s)` : 'no disponible';
+      $('#st-sales').textContent = orders ? money.format(orders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0)) : '—';
+      $('#st-unread').textContent = summary ? summary.unread : '—';
+      $('#st-total').textContent = summary ? `no leídas de ${summary.total}` : 'no disponible';
+      $('#recent').innerHTML = recent
+        ? (recent.length ? recent.map((n) => notifHtml(n, true)).join('') : '<li class="empty">Sin actividad todavía.</li>')
+        : '<li class="empty">notifications-service no disponible.</li>';
+      if (users) cache.users = users;
+      if (products) cache.products = products;
+    }
 
     // ---------- Salud de los microservicios ----------
     async function refreshHealth() {
@@ -398,16 +615,48 @@
         const res = await fetch(`${API}/health`);
         services = (await res.json()).services;
       } catch {
-        services = { 'api-gateway': 'down', users: 'down', products: 'down', orders: 'down' };
+        services = Object.fromEntries(Object.keys(SERVICE_LABEL).map((k) => [k, 'down']));
       }
-      $('#health').innerHTML = Object.entries(services).map(([n, s]) => `<span class="pill ${s === 'up' ? 'up' : 'down'}">${esc(n)}</span>`).join('');
+      const entries = Object.entries(services);
+      $('#side-health').innerHTML = entries.map(([n, s]) => `<li><span class="dot ${s === 'up' ? 'up' : 'down'}"></span>${esc(SERVICE_LABEL[n] ?? n)}</li>`).join('');
+      $('#svc-list').innerHTML = entries.map(([n, s]) => `<li><span><span class="dot ${s === 'up' ? 'up' : 'down'}"></span>${esc(SERVICE_LABEL[n] ?? n)}</span>
+        <span class="state ${s === 'up' ? 'up' : 'down'}">${s === 'up' ? 'Disponible' : 'Sin respuesta'}</span></li>`).join('');
     }
 
-    const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    // ---------- Navegacion ----------
+    async function show(view) {
+      if (!MODULES[view] && !VIEWS[view]) view = 'dashboard';
+      state.view = view;
+      if (location.hash !== `#${view}`) history.replaceState(null, '', `#${view}`);
+      document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+      const info = MODULES[view] ?? VIEWS[view];
+      $('#view-title').textContent = info.title;
+      $('#view-sub').textContent = info.sub;
+      document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+      if (MODULES[view]) {
+        $('#view-crud').classList.add('active');
+        $('#list-title').textContent = info.title;
+        $('#search').value = '';
+        renderForm();
+        await loadRows();
+      } else if (view === 'notifications') {
+        $('#view-notifications').classList.add('active');
+        await loadNotifications();
+      } else {
+        $('#view-dashboard').classList.add('active');
+        await loadDashboard();
+      }
+    }
 
-    switchModule('users');
+    const reloadCurrent = () => (MODULES[state.view] ? loadRows() : state.view === 'notifications' ? loadNotifications() : loadDashboard());
+    $('#menu').addEventListener('click', (e) => { const b = e.target.closest('button[data-view]'); if (b) show(b.dataset.view); });
+    document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) show(g.dataset.go); });
+    $('#btn-reload').addEventListener('click', () => { reloadCurrent().then(() => toast('Datos actualizados')); refreshHealth(); });
+    window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v !== state.view) show(v); });
+
+    show(location.hash.slice(1) || 'dashboard');
     refreshHealth();
-    setInterval(refreshHealth, 10000);
+    setInterval(() => { refreshHealth(); refreshUnread(); }, 10000);
   </script>
 </body>
 </html>

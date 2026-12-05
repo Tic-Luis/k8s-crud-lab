@@ -50,7 +50,7 @@ k8s-crud-lab/
 ├── frontend/
 │   ├── src/index.html            interfaz (dashboard + módulos CRUD)
 │   ├── nginx/nginx.conf          sirve la página y reenvía /api/ al gateway
-│   ├── kubernetes/               deployment.yaml, service.yaml (NodePort 30080)
+│   ├── kubernetes/               deployment.yaml, service.yaml (NodePort 30080), kustomization.yaml
 │   └── Dockerfile
 ├── microservices/
 │   ├── api-gateway/              src/, kubernetes/, Dockerfile
@@ -83,7 +83,7 @@ k8s-crud-lab/
 | 3 | PostgreSQL y almacenamiento persistente (tabla notifications) | ✅ |
 | 4 | ConfigMaps (global y por servicio) y Secrets separados | ✅ |
 | 5 | Deployments, Services y HPA individuales (+ metrics-server) | ✅ |
-| 6 | Frontend: dashboard, menú lateral, módulo de notificaciones | pendiente |
+| 6 | Frontend: dashboard, menú lateral, módulo de notificaciones | ✅ |
 | 7 | Scripts de despliegue (deploy/status/delete por componente) | pendiente |
 | 8 | Desplegar y probar el CRUD | pendiente |
 | 9 | Persistencia, escalamiento y recuperación ante fallos | pendiente |
