@@ -1,0 +1,150 @@
+# Todo el CRUD en tu PC con Docker, para desarrollar y probar sin el cluster.
+#
+#   1) cp .env.example .env      y reemplaza cada CAMBIAR por una contrasena (el .env NO se sube a Git)
+#   2) docker compose up -d --build
+#   3) http://127.0.0.1:8088     (pruebas: bash scripts/test-api.sh http://127.0.0.1:8088)
+#   docker compose down          detiene todo; "down -v" ademas borra la base de datos local
+#
+# Equivalencias con Kubernetes: cada servicio recibe las mismas variables que su ConfigMap global +
+# ConfigMap propio, y las credenciales salen de .env (en Kubernetes, del Secret postgres-credentials).
+# Igual que en el cluster: sin root, sistema de archivos de solo lectura y sin capacidades extra.
+# PostgreSQL no publica puertos: solo los servicios de esta red llegan a el.
+name: crud-lab
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-db-env: &db-env               # ConfigMap global + credenciales de la app (secretKeyRef en Kubernetes)
+  APP_ENVIRONMENT: docker-compose
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: ${POSTGRES_DB:-crud_db}
+  DB_USER: ${APP_DB_USER:-crud_app}
+  DB_PASSWORD: ${APP_DB_PASSWORD:?Define APP_DB_PASSWORD en .env (copia .env.example)}
+
+x-node-health: &node-health
+  test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health/ready"]
+  interval: 10s
+  timeout: 3s
+  retries: 5
+  start_period: 5s
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-crud_db}
+      POSTGRES_USER: ${POSTGRES_USER:-crud_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env (copia .env.example)}
+      APP_DB_USER: ${APP_DB_USER:-crud_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Define APP_DB_PASSWORD en .env (copia .env.example)}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infrastructure/database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./infrastructure/database/app-user.sh:/docker-entrypoint-initdb.d/02-app-user.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  notifications-service:
+    <<: *hardening
+    build: microservices/notifications-service
+    image: lab.local/crud-lab/notifications-service:2.0.0
+    environment:
+      <<: *db-env
+      PORT: "3000"
+      DB_POOL_MAX: "5"
+      NOTIFICATIONS_LIST_DEFAULT: "100"
+      NOTIFICATIONS_LIST_MAX: "500"
+    healthcheck: *node-health
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  users-service:
+    <<: *hardening
+    build: microservices/users-service
+    image: lab.local/crud-lab/users-service:2.0.0
+    environment:
+      <<: *db-env
+      PORT: "3000"
+      DB_POOL_MAX: "5"
+      NOTIFICATIONS_SERVICE_URL: http://notifications-service:3000
+      NOTIFICATIONS_TIMEOUT_MS: "2000"
+    healthcheck: *node-health
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  products-service:
+    <<: *hardening
+    build: microservices/products-service
+    image: lab.local/crud-lab/products-service:2.0.0
+    environment:
+      <<: *db-env
+      PORT: "3000"
+      DB_POOL_MAX: "5"
+      NOTIFICATIONS_SERVICE_URL: http://notifications-service:3000
+      NOTIFICATIONS_TIMEOUT_MS: "2000"
+    healthcheck: *node-health
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  orders-service:
+    <<: *hardening
+    build: microservices/orders-service
+    image: lab.local/crud-lab/orders-service:2.0.0
+    environment:
+      <<: *db-env
+      PORT: "3000"
+      DB_POOL_MAX: "5"
+      USERS_SERVICE_URL: http://users-service:3000
+      PRODUCTS_SERVICE_URL: http://products-service:3000
+      DEPENDENCY_TIMEOUT_MS: "3000"
+      NOTIFICATIONS_SERVICE_URL: http://notifications-service:3000
+      NOTIFICATIONS_TIMEOUT_MS: "2000"
+    healthcheck: *node-health
+    depends_on:
+      postgres: { condition: service_healthy }
+      users-service: { condition: service_healthy }
+      products-service: { condition: service_healthy }
+
+  api-gateway:
+    <<: *hardening
+    build: microservices/api-gateway
+    image: lab.local/crud-lab/api-gateway:2.0.0
+    environment:                 # sin datos de la base de datos ni credenciales
+      APP_ENVIRONMENT: docker-compose
+      PORT: "8080"
+      USERS_SERVICE_URL: http://users-service:3000
+      PRODUCTS_SERVICE_URL: http://products-service:3000
+      ORDERS_SERVICE_URL: http://orders-service:3000
+      NOTIFICATIONS_SERVICE_URL: http://notifications-service:3000
+      UPSTREAM_TIMEOUT_MS: "5000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      users-service: { condition: service_healthy }
+      products-service: { condition: service_healthy }
+      orders-service: { condition: service_healthy }
+      notifications-service: { condition: service_healthy }
+
+  frontend:
+    <<: *hardening
+    build: frontend
+    image: lab.local/crud-lab/frontend:2.0.0
+    tmpfs: [/tmp]                # nginx escribe pid y cache temporal aqui (emptyDir en Kubernetes)
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8088}:8080"   # solo accesible desde esta PC
+    depends_on:
+      api-gateway: { condition: service_healthy }
+
+volumes:
+  pgdata:

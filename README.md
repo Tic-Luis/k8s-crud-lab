@@ -69,7 +69,7 @@ k8s-crud-lab/
 │   ├── ingress/                  ingress.yaml (opcional; el laboratorio usa NodePort)
 │   └── kustomization.yaml        kubectl apply -k infrastructure
 ├── argocd/                       Applications de Argo CD
-├── scripts/                      build-images, load-images, deploy, delete, status, test-api…
+├── scripts/                      deploy, status, delete, build-images, load-images, test-api, generate-*
 ├── docker-compose.yaml           todo el sistema en la PC para desarrollo
 └── README.md
 ```
@@ -84,12 +84,38 @@ k8s-crud-lab/
 | 4 | ConfigMaps (global y por servicio) y Secrets separados | ✅ |
 | 5 | Deployments, Services y HPA individuales (+ metrics-server) | ✅ |
 | 6 | Frontend: dashboard, menú lateral, módulo de notificaciones | ✅ |
-| 7 | Scripts de despliegue (deploy/status/delete por componente) | pendiente |
+| 7 | Scripts de despliegue (deploy/status/delete por componente) + docker compose | ✅ |
 | 8 | Desplegar y probar el CRUD | pendiente |
 | 9 | Persistencia, escalamiento y recuperación ante fallos | pendiente |
 
 La versión anterior (todo en `kubernetes/`) sigue desplegada desde la rama `main`; esta estructura
 se trabaja en la rama `estructura-modular` y pasa a `main` en la Fase 8.
+
+## Uso
+
+### En el clúster (desde la PC, por SSH al master)
+```bash
+bash scripts/generate-secret.sh            # una sola vez: contraseñas aleatorias (archivo fuera de Git)
+bash scripts/build-images.sh 2.0.0         # construye las 6 imágenes
+bash scripts/load-images.sh 2.0.0          # las importa en containerd de los workers
+bash scripts/deploy.sh infrastructure      # namespace, Secret, PostgreSQL, migraciones, metrics-server
+bash scripts/deploy.sh notifications       # y luego users, products, orders, gateway, frontend
+bash scripts/deploy.sh all                 # o todo en orden
+bash scripts/status.sh [componente]        # estado, HPA, consumo y salud
+bash scripts/test-api.sh                   # 30 pruebas de punta a punta por http://192.168.56.11:30080
+bash scripts/delete.sh <componente>        # pide confirmación; los datos de PostgreSQL se conservan
+```
+`deploy.sh` valida dependencias antes de aplicar (por ejemplo, `orders` exige `users` y `products` listos y la
+imagen cargada en los workers). `DRY_RUN=1` valida contra el clúster sin cambiar nada. Si Argo CD administra el
+namespace con selfHeal, los scripts se detienen: el camino normal es `git push` y dejar que Argo sincronice.
+
+### En la PC con Docker (sin clúster)
+```bash
+cp .env.example .env                       # y reemplaza cada CAMBIAR
+docker compose up -d --build               # http://127.0.0.1:8088
+bash scripts/test-api.sh http://127.0.0.1:8088
+docker compose down                        # "down -v" también borra la base local
+```
 
 ## Imágenes Docker
 

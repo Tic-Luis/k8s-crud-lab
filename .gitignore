@@ -5,3 +5,6 @@ build/
 # Secretos reales: NUNCA a Git (solo la plantilla *.example.yaml)
 infrastructure/secrets/*.yaml
 !infrastructure/secrets/*.example.yaml
+
+# Variables de docker compose con contrasenas (solo la plantilla .env.example va a Git)
+.env
