@@ -85,7 +85,7 @@ k8s-crud-lab/
 | 5 | Deployments, Services y HPA individuales (+ metrics-server) | ✅ |
 | 6 | Frontend: dashboard, menú lateral, módulo de notificaciones | ✅ |
 | 7 | Scripts de despliegue (deploy/status/delete por componente) + docker compose | ✅ |
-| 8 | Desplegar y probar el CRUD | pendiente |
+| 8 | Desplegar y probar el CRUD (Argo CD por componente, 30/30 pruebas) | ✅ |
 | 9 | Persistencia, escalamiento y recuperación ante fallos | pendiente |
 
 ## Argo CD: una aplicación por componente
