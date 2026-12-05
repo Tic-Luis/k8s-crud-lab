@@ -1,3 +1,7 @@
+# Dependencias y artefactos de build
 node_modules/
-kubernetes/secret.yaml
 build/
+
+# Secretos reales: NUNCA a Git (solo la plantilla *.example.yaml)
+infrastructure/secrets/*.yaml
+!infrastructure/secrets/*.example.yaml
