@@ -9,6 +9,7 @@ metadata:
   labels:
     app.kubernetes.io/name: postgres
     app.kubernetes.io/component: database
+    app.kubernetes.io/version: "18.7"
     app.kubernetes.io/part-of: crud-lab
 spec:
   replicas: 1
@@ -22,6 +23,7 @@ spec:
       labels:
         app.kubernetes.io/name: postgres
         app.kubernetes.io/component: database
+        app.kubernetes.io/version: "18.7"
         app.kubernetes.io/part-of: crud-lab
     spec:
       terminationGracePeriodSeconds: 60     # tiempo para que PostgreSQL cierre limpio al recibir SIGTERM
@@ -50,7 +52,7 @@ spec:
             - name: data
               mountPath: /var/lib/postgresql          # PostgreSQL 18 guarda en /var/lib/postgresql/18/docker
             - name: init-scripts
-              mountPath: /docker-entrypoint-initdb.d  # init.sql y 02-app-user.sh (solo en la primera inicializacion)
+              mountPath: /docker-entrypoint-initdb.d  # 01-init.sql y 02-app-user.sh (solo en la primera inicializacion)
               readOnly: true
           resources:
             requests:

@@ -6,8 +6,9 @@ metadata:
   name: postgres-data
   namespace: crud-lab
   labels:
+    app.kubernetes.io/name: postgres-data
+    app.kubernetes.io/component: storage
     app.kubernetes.io/part-of: crud-lab
-    app.kubernetes.io/component: database
 spec:
   storageClassName: local-storage
   accessModes:

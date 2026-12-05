@@ -62,7 +62,7 @@ k8s-crud-lab/
 ├── infrastructure/
 │   ├── namespace/                namespace.yaml (Pod Security restricted)
 │   ├── storage/                  storage-class.yaml, persistent-volume.yaml, persistent-volume-claim.yaml
-│   ├── database/                 deployment.yaml, service.yaml, configmap.yaml, init.sql, app-user.sh
+│   ├── database/                 deployment.yaml, service.yaml, configmap.yaml, init.sql, app-user.sh, migrations/
 │   ├── secrets/                  postgres-secret.example.yaml (el real NO se sube a Git)
 │   ├── configmaps/               global-configmap.yaml (solo configuración compartida)
 │   └── ingress/                  ingress.yaml (opcional; el laboratorio usa NodePort)
@@ -77,8 +77,8 @@ k8s-crud-lab/
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Estructura de carpetas modular | ✅ |
-| 2 | Cinco microservicios independientes (nuevo: notifications-service) | pendiente |
-| 3 | PostgreSQL y almacenamiento persistente (tabla notifications) | pendiente |
+| 2 | Cinco microservicios independientes (nuevo: notifications-service) | ✅ |
+| 3 | PostgreSQL y almacenamiento persistente (tabla notifications) | ✅ |
 | 4 | ConfigMaps (global y por servicio) y Secrets separados | pendiente |
 | 5 | Deployments, Services y HPA individuales | pendiente |
 | 6 | Frontend: dashboard, menú lateral, módulo de notificaciones | pendiente |

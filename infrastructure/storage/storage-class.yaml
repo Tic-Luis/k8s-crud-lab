@@ -5,6 +5,8 @@ kind: StorageClass
 metadata:
   name: local-storage
   labels:
+    app.kubernetes.io/name: local-storage
+    app.kubernetes.io/component: storage
     app.kubernetes.io/part-of: crud-lab
 provisioner: kubernetes.io/no-provisioner
 volumeBindingMode: WaitForFirstConsumer

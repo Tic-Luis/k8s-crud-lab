@@ -6,8 +6,9 @@ kind: PersistentVolume
 metadata:
   name: postgres-pv
   labels:
+    app.kubernetes.io/name: postgres-pv
+    app.kubernetes.io/component: storage
     app.kubernetes.io/part-of: crud-lab
-    app.kubernetes.io/component: database
 spec:
   capacity:
     storage: 5Gi

@@ -6,6 +6,8 @@ kind: Namespace
 metadata:
   name: crud-lab
   labels:
+    app.kubernetes.io/name: crud-lab
+    app.kubernetes.io/component: namespace
     app.kubernetes.io/part-of: crud-lab
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: latest
