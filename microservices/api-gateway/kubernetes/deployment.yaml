@@ -47,6 +47,15 @@ spec:
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: api-gateway
+        # Reparte toda la aplicacion entre los workers (no solo las replicas de este servicio);
+        # el master no cuenta porque su taint no se tolera (nodeTaintsPolicy: Honor)
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          nodeTaintsPolicy: Honor
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: crud-lab
       containers:
         - name: api-gateway
           image: lab.local/crud-lab/api-gateway:2.0.0
