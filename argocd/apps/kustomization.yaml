@@ -10,3 +10,4 @@ resources:
   - orders.yaml
   - gateway.yaml
   - frontend.yaml
+  - headlamp.yaml

@@ -1,0 +1,8 @@
+# Namespace propio para el panel web (separado de la aplicacion crud-lab)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: headlamp
+  labels:
+    app.kubernetes.io/name: headlamp
+    app.kubernetes.io/part-of: platform

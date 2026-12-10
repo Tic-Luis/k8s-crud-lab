@@ -1,0 +1,76 @@
+# Cuentas de Headlamp
+#
+# 1) headlamp: la cuenta del propio Pod. NO tiene permisos: Headlamp en modo
+#    in-cluster reenvia cada peticion con el token de quien inicia sesion.
+# 2) visor: el usuario de SOLO LECTURA con el que se entra al panel.
+#    - ClusterRole "view" (incluido en Kubernetes): lee Pods, Deployments,
+#      Services, ConfigMaps, HPA, eventos... en TODOS los namespaces.
+#      No incluye Secrets ni permite crear/editar/borrar nada.
+#    - headlamp-visor-cluster: agrega lectura de recursos de todo el cluster
+#      que "view" no cubre (nodos, volumenes, clases de almacenamiento, metricas).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: headlamp
+  namespace: headlamp
+  labels:
+    app.kubernetes.io/name: headlamp
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: visor
+  namespace: headlamp
+  labels:
+    app.kubernetes.io/name: headlamp
+    app.kubernetes.io/component: usuario-solo-lectura
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: headlamp-visor-cluster
+  labels:
+    app.kubernetes.io/name: headlamp
+rules:
+  - apiGroups: [""]
+    resources: [nodes, persistentvolumes, namespaces]
+    verbs: [get, list, watch]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [nodes, pods]
+    verbs: [get, list, watch]
+  - apiGroups: [apiextensions.k8s.io]
+    resources: [customresourcedefinitions]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-visor-view
+  labels:
+    app.kubernetes.io/name: headlamp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: visor
+    namespace: headlamp
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-visor-cluster
+  labels:
+    app.kubernetes.io/name: headlamp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: headlamp-visor-cluster
+subjects:
+  - kind: ServiceAccount
+    name: visor
+    namespace: headlamp

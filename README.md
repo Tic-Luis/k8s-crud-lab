@@ -129,6 +129,25 @@ El Secret `postgres-credentials` no está en Git y se aplica a mano.
   moverse a otro nodo. En producción: almacenamiento en red o replicación (por ejemplo, un operador de PostgreSQL).
 - Escalar un Deployment a 0 desactiva su HPA y Argo CD no administra réplicas: se recupera con `kubectl scale --replicas=1`.
 
+## Panel web de Kubernetes (Headlamp, solo lectura)
+
+El Kubernetes Dashboard clásico fue retirado y archivado en enero de 2026; su sucesor es
+[Headlamp](https://github.com/kubernetes-sigs/headlamp) (kubernetes-sigs). Se instala en su
+propio namespace `headlamp` (manifiestos en `platform/headlamp/`, Application `platform-headlamp`).
+
+- **Acceso:** http://192.168.56.11:30090 (también `.10` o `.12`).
+- **Entrar:** genera un token y pégalo en *Use A Token*:
+  ```bash
+  scripts/headlamp-token.sh        # 8 h por defecto; ej. scripts/headlamp-token.sh 24h (mínimo 10m)
+  ```
+  El token caduca solo y no se guarda en ningún archivo.
+- **Usuario `visor` (ServiceAccount):** ClusterRole `view` + `headlamp-visor-cluster`.
+  Puede ver Pods, Deployments, Services, ConfigMaps, HPA, eventos, logs, nodos, volúmenes y
+  métricas de todos los namespaces. **No** puede ver Secrets ni crear, editar, escalar, borrar
+  o entrar a contenedores (verificado con `kubectl auth can-i` y peticiones reales: 403).
+- La cuenta del propio Pod (`headlamp`) no tiene permisos: Headlamp reenvía cada petición
+  con el token de quien inicia sesión; sin token responde 403.
+
 ## Uso
 
 ### En el clúster (desde la PC, por SSH al master)
