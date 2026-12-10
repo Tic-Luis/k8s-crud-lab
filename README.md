@@ -161,11 +161,17 @@ bash scripts/deploy.sh all                 # o todo en orden
 bash scripts/status.sh [componente]        # estado, HPA, consumo y salud
 bash scripts/test-api.sh                   # 30 pruebas de punta a punta por http://192.168.56.11:30080
 bash scripts/delete.sh <componente>        # pide confirmación; los datos de PostgreSQL se conservan
+bash scripts/rebalance.sh                  # tras encender las VMs: reparte los Pods entre worker1 y worker2 sin corte
 ```
 `deploy.sh` valida dependencias antes de aplicar (por ejemplo, `orders` exige `users` y `products` listos y la
 imagen cargada en los workers). `DRY_RUN=1` valida contra el clúster sin cambiar nada. Si Argo CD administra el
 namespace con selfHeal, los scripts se detienen: el camino normal es `git push` y dejar que Argo sincronice.
 
+
+**Después de encender el laboratorio:** Kubernetes no re-equilibra solo y todo suele caer en el worker que
+queda listo primero. `rebalance.sh` mueve Pods de uno en uno (rollout restart si hay 1 réplica, borra una
+réplica si hay 2+) hasta que la diferencia sea de 1 como máximo; PostgreSQL no se mueve (volumen en worker1).
+Es compatible con Argo CD porque no cambia nada de Git.
 ### En la PC con Docker (sin clúster)
 ```bash
 cp .env.example .env                       # y reemplaza cada CAMBIAR
