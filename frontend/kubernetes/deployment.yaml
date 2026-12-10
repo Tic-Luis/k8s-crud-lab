@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/part-of: crud-lab
     app.kubernetes.io/version: "2.0.0"
 spec:
-  replicas: 0                             # apagado a peticion (9 dic 2026); para volver a encenderlo: 2
+  replicas: 2
   revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate
